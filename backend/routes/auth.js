@@ -1,0 +1,47 @@
+const express = require('express');
+const router = express.Router();
+const authController = require('../controllers/auth');
+const validateMiddleware = require("../middlewares/validate");
+const validationSchemas = require("../middlewares/schemas");
+const passport = require('passport');
+const jwt = require('jsonwebtoken');
+const authMiddleware = require("../middlewares/auth");
+
+router.post(
+    "/register",
+    validateMiddleware(validationSchemas.registerUserSchema),
+    authController.registerUser
+);
+
+router.post(
+    "/login",
+    validateMiddleware(validationSchemas.loginUserSchema),
+    authController.login
+);
+
+
+router.post(
+    "/google-login",
+    validateMiddleware(validationSchemas.googleLoginSchema),
+    authController.googleLogin
+);
+
+
+router.get('/google', passport.authenticate('google', { scope: ['profile', 'email'] }));
+
+router.get(
+    '/google/callback',
+    passport.authenticate('google', { failureRedirect: '/login', session: false }),
+    (req, res) => {
+        if (!req.user) {
+            return res.redirect('http://localhost:3000/login');
+        }
+
+        const token = jwt.sign({ id: req.user._id }, process.env.JWT_SECRET, { expiresIn: '1h' });
+        res.redirect(`http://localhost:3000/token-handler?token=${token}`);
+    }
+);
+
+router.post('/logout', authMiddleware(), validateMiddleware(validationSchemas.logoutSchema), authController.logoutUser);
+
+module.exports = router;
