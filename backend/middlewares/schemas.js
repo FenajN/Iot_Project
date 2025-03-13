@@ -12,7 +12,13 @@ const loginUserSchema = Joi.object({
     password: Joi.string().min(6).required(),
 });
 
+const logoutSchema = Joi.object({}).messages({
+    "object.base": "Logout request should not contain any additional data",
+});
+
+
 module.exports = {
     registerUserSchema,
-    loginUserSchema
+    loginUserSchema,
+    logoutSchema
 };
