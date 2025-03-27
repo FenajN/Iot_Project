@@ -1,17 +1,24 @@
-require('dotenv').config();
 const express = require('express');
 const connectDB = require('./config/db');
 const authRoutes = require('./routes/auth');
 const passport = require('./config/passportConfig');
 const session = require('express-session');
-const cors = require('cors')
+const cors = require('cors');
+const config = require('./config/dotenv');
+const errorHandler = require('./middlewares/errorHandler');
+const userRoutes = require('./routes/users');
+const petRoutes = require('./routes/pets');
+const reminderRoutes = require('./routes/reminders');
+const deviceRoutes = require('./routes/devices');
+const cron = require('node-cron');
+const { runScheduledReminders } = require('./services/scheduler');
 
 const app = express();
 
 connectDB();
 
 app.use(cors({
-    origin: 'http://localhost:3000',
+    origin: config.CLIENT_ORIGIN,
     methods: ['GET', 'POST', 'PUT', 'DELETE'],
     allowedHeaders: ['Content-Type', 'Authorization'],
     credentials: true
@@ -25,7 +32,7 @@ app.use('/api/auth', authRoutes);
 
 app.use(
     session({
-        secret: process.env.SESSION_SECRET || 'secret',
+        secret: config.SESSION_SECRET,
         resave: false,
         saveUninitialized: true,
     })
@@ -35,13 +42,21 @@ app.use(passport.initialize());
 app.use(passport.session());
 
 
-const PORT = process.env.PORT || 5000;
+app.use('/api/users', userRoutes);
+app.use('/api/pets', petRoutes);
+app.use('/api/reminders', reminderRoutes);
+app.use('/api/devices', deviceRoutes);
+
+app.use(errorHandler)
+
 let server;
 
-if (process.env.NODE_ENV !== "test") {
-    server = app.listen(PORT, () => {
-        console.log(`Server running on port ${PORT}`);
+if (config.NODE_ENV !== "test") {
+    server = app.listen(config.PORT, () => {
+        console.log(`Server running on port ${config.PORT}`);
     });
 }
+
+cron.schedule('* * * * *', runScheduledReminders);
 
 module.exports = { app, server };

@@ -1,5 +1,6 @@
 const Joi = require("joi");
 
+// --- USERS ---
 const registerUserSchema = Joi.object({
     username: Joi.string().min(3).max(30).required(),
     email: Joi.string().email().required(),
@@ -16,9 +17,37 @@ const logoutSchema = Joi.object({}).messages({
     "object.base": "Logout request should not contain any additional data",
 });
 
+// --- PETS ---
+const createPetSchema = Joi.object({
+    name: Joi.string().min(1).max(50).required(),
+    species: Joi.string().valid('cat', 'dog', 'bird', 'other').required(),
+    age: Joi.number().integer().min(0).max(100).optional(),
+    weight: Joi.number().min(0).max(100).optional(),
+    device: Joi.string().optional()
+});
+
+// --- REMINDERS ---
+const createReminderSchema = Joi.object({
+    pet: Joi.string().required(),
+    time: Joi.string().regex(/^\d{2}:\d{2}$/).required(), // формат HH:mm
+    repeat: Joi.string().valid('daily', 'weekly', 'custom').default('daily'),
+    customDays: Joi.array().items(Joi.number().min(0).max(6)).optional(), // дни недели
+    isActive: Joi.boolean().default(true),
+    syncWithGoogle: Joi.boolean().default(false)
+});
+
+// --- DEVICES ---
+const registerDeviceSchema = Joi.object({
+    serialNumber: Joi.string().required(),
+    isActive: Joi.boolean().optional()
+});
+
 
 module.exports = {
     registerUserSchema,
     loginUserSchema,
-    logoutSchema
+    logoutSchema,
+    createPetSchema,
+    createReminderSchema,
+    registerDeviceSchema
 };

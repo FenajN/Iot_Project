@@ -7,6 +7,8 @@ const userSchema = new mongoose.Schema({
     role: { type: String, default: 'User' },
     googleId: { type: String },
     lastLoggedOutAt: {type: Date, default: null},
-});
+    avatar: { type: String },
+    devices: [{ type: mongoose.Schema.Types.ObjectId, ref: "Device" }],
+}, { timestamps: true });
 
 module.exports = mongoose.model("User", userSchema);

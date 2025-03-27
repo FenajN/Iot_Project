@@ -1,0 +1,28 @@
+const Device = require('../models/Device');
+const { success, created, fail } = require('../utils/response');
+
+const registerDevice = async (req, res) => {
+    try {
+        const device = await Device.create({
+            ...req.body,
+            owner: req.user.id,
+        });
+        return created(res, device, 'Device registered');
+    } catch (err) {
+        return fail(res, 500, 'Failed to register device');
+    }
+};
+
+const getMyDevices = async (req, res) => {
+    try {
+        const devices = await Device.find({ owner: req.user.id });
+        return success(res, devices, 'Devices loaded');
+    } catch (err) {
+        return fail(res, 500, 'Failed to load devices');
+    }
+};
+
+module.exports = {
+    registerDevice,
+    getMyDevices,
+};
