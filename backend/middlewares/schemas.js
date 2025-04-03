@@ -26,6 +26,13 @@ const createPetSchema = Joi.object({
     device: Joi.string().optional()
 });
 
+const updatePetSchema = Joi.object({
+    name: Joi.string(),
+    species: Joi.string(),
+    age: Joi.number().integer().min(0),
+    weight: Joi.number().min(0)
+});
+
 // --- REMINDERS ---
 const createReminderSchema = Joi.object({
     pet: Joi.string().required(),
@@ -49,5 +56,6 @@ module.exports = {
     logoutSchema,
     createPetSchema,
     createReminderSchema,
-    registerDeviceSchema
+    registerDeviceSchema,
+    updatePetSchema
 };

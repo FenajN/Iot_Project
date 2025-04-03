@@ -20,4 +20,43 @@ const getPets = async (req, res) => {
     }
 };
 
-module.exports = { createPet, getPets, };
+const updatePet = async (req, res) => {
+    try {
+        const { name, species, age, weight } = req.body;
+        const pet = await Pet.findOne({ _id: req.params.id, owner: req.user.id });
+
+        if (!pet) return fail(res, 404, 'Pet not found');
+        if (name) pet.name = name;
+        if (species) pet.species = species;
+        if (age) pet.age = age;
+        if (weight) pet.weight = weight;
+
+        await pet.save();
+        return success(res, pet, 'Pet updated successfully');
+    } catch (err) {
+        return fail(res, 500, 'Failed to update pet');
+    }
+};
+const deletePet = async (req, res) => {
+    try {
+        const deleted = await Pet.findOneAndDelete({
+            _id: req.params.id,
+            owner: req.user.id,
+        });
+        if (!deleted) return fail(res, 404, 'Pet not found');
+        return success(res, deleted, 'Pet deleted successfully');
+    } catch (err) {
+        return fail(res, 500, 'Failed to delete pet');
+    }
+};
+
+const getPetById = async (req, res) => {
+    try {
+        const pet = await Pet.findOne({ _id: req.params.id, owner: req.user.id });
+        if (!pet) return fail(res, 404, 'Pet not found');
+        return success(res, pet);
+    } catch (err) {
+        return fail(res, 500, 'Failed to load pet');
+    }
+}
+module.exports = { createPet, getPets, updatePet, deletePet, getPetById };
