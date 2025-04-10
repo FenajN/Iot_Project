@@ -1,30 +1,41 @@
-//TODO: Implement notification service
+const { sendEmail } = require("./email.service")
+const User = require("../models/User")
+const { EventEmitter } = require("events")
 
-const { sendEmail } = require('./email.service');
-const User = require('../models/User');
-
-const sendNotification = async (userId, message) => {
-    const user = await User.findById(userId);
-    if (!user || !user.email) return;
-
-    await sendEmail(user.email, 'Pet Feeding Reminder', message);
-};
-
-const sendFeedingReminder = (userId, petName) => {
-    return sendNotification(userId, `Time to feed ${petName}`);
-};
-
-const sendMissedFeedingWarning = (userId, petName) => {
-    return sendNotification(userId, `⚠️ You missed feeding ${petName}`);
-};
-
-const sendLowFoodLevelAlert = (userId) => {
-    return sendNotification(userId, `⚠️ Food level is critically low`);
-};
-
-module.exports = {
-    sendNotification,
-    sendFeedingReminder,
-    sendMissedFeedingWarning,
-    sendLowFoodLevelAlert,
-};
+module.exports = class NotificationService {
+    static #userSocketsMap = new Map()
+    static events = new EventEmitter()
+    static async sendNotification(userId, message) {
+        this.events.emit("notification.created", userId, message)
+        const user = await User.findById(userId)
+        if (!user || !user.email) return
+        await sendEmail(user.email, "Pet Feeding Reminder", message)
+    }
+    static addSocket(userId, ws) {
+        if (!this.#userSocketsMap.has(userId)) {
+            this.#userSocketsMap.set(userId, new Set())
+        }
+        this.#userSocketsMap.get(userId).add(ws)
+    }
+    static removeSocket(userId, ws) {
+        const sockets = this.#userSocketsMap.get(userId)
+        if (sockets) {
+            sockets.delete(ws)
+            if (sockets.size === 0) {
+                this.#userSocketsMap.delete(userId)
+            }
+        }
+    }
+    static getSocketIds(userId) {
+        return this.#userSocketsMap.get(userId) || new Set()
+    }
+    static sendFeedingReminder(userId, petName) {
+        this.sendNotification(userId, `Time to feed ${petName}`)
+    }
+    static sendMissedFeedingWarning(userId, petName) {
+        this.sendNotification(userId, `Feeding for ${petName} was missed!`)
+    }
+    static sendLowFoodLevelAlert(userId, petName) {
+        this.sendNotification(userId, `Food for ${petName} is critically low!!`)
+    }
+}
