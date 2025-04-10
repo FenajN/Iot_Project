@@ -11,16 +11,13 @@ const petRoutes = require('./routes/pets.routes');
 const reminderRoutes = require('./routes/reminders.routes');
 const deviceRoutes = require('./routes/devices.routes');
 const cron = require('node-cron');
-<<<<<<< HEAD
 const { runScheduledReminders } = require('./services/scheduler.service');
 const feedingRoutes = require('./routes/feeding.routes');
-=======
 const { runScheduledReminders } = require('./services/scheduler');
 const GatewaysInit = require("./gateways/GatewaysInit")
 
 // init services
 require("./services/notification")
->>>>>>> a9c2b64 (Update backend files)
 
 const app = express();
 
@@ -48,11 +45,7 @@ app.use('/api/users', userRoutes);
 app.use('/api/pets', petRoutes);
 app.use('/api/reminders', reminderRoutes);
 app.use('/api/devices', deviceRoutes);
-<<<<<<< HEAD
 app.use('/api/feeding', feedingRoutes);
-
-=======
->>>>>>> a9c2b64 (Update backend files)
 app.use(errorHandler)
 
 let server;
