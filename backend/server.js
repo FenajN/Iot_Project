@@ -1,17 +1,18 @@
 const express = require('express');
 const connectDB = require('./config/db');
-const authRoutes = require('./routes/auth');
+const authRoutes = require('./routes/auth.routes');
 const passport = require('./config/passportConfig');
 const session = require('express-session');
 const cors = require('cors');
 const config = require('./config/dotenv');
 const errorHandler = require('./middlewares/errorHandler');
-const userRoutes = require('./routes/users');
-const petRoutes = require('./routes/pets');
-const reminderRoutes = require('./routes/reminders');
-const deviceRoutes = require('./routes/devices');
+const userRoutes = require('./routes/users.routes');
+const petRoutes = require('./routes/pets.routes');
+const reminderRoutes = require('./routes/reminders.routes');
+const deviceRoutes = require('./routes/devices.routes');
 const cron = require('node-cron');
-const { runScheduledReminders } = require('./services/scheduler');
+const { runScheduledReminders } = require('./services/scheduler.service');
+const feedingRoutes = require('./routes/feeding.routes');
 
 const app = express();
 
@@ -46,6 +47,7 @@ app.use('/api/users', userRoutes);
 app.use('/api/pets', petRoutes);
 app.use('/api/reminders', reminderRoutes);
 app.use('/api/devices', deviceRoutes);
+app.use('/api/feeding', feedingRoutes);
 
 app.use(errorHandler)
 

@@ -30,8 +30,28 @@ const updateUser = async (req, res) => {
     }
 }
 
+const deleteUser = async (req, res) => {
+    try{
+        const userId = req.user.id;
+
+        const pets = await Pet.find({ owner: userId });
+        const petIds = pets.map(pet => pet._id);
+
+        await Reminder.deleteMany({ user: userId });
+        await Reminder.deleteMany({ reminder: { $in: await Reminder.find({ user: userId }).select('_id')} });
+        await Pet.deleteMany({ owner: userId });
+        await Device.deleteMany({ owner: userId });
+
+        await user.findByIdAndDelete(userId);
+
+        return success(res, null, 'User deleted');
+    } catch (err) {
+        return fail(res, 500, 'Failed to delete user');
+    }
+}
 
 module.exports = {
     getCurrentUser,
-    updateUser
+    updateUser,
+    deleteUser
 };

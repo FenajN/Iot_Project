@@ -1,21 +1,20 @@
-const validateMiddleware = (schema, source = 'body') => (req, res, next) => {
+const validateMiddleware = (schema) => (req, res, next) => {
     try {
-        const data =
-            source === 'query'
-                ? req.query
-                : source === 'params'
-                    ? req.params
-                    : req.body;
+        const sources = ['body', 'query', 'params'];
 
-        const { error } = schema.validate(data, { abortEarly: false });
-        if (error) {
-            return res.status(400).json({
-                error: error.details.map((detail) => detail.message),
-            });
+        for (const source of sources) {
+            if (schema[source]) {
+                const { error } = schema[source].validate(req[source], { abortEarly: false });
+                if (error) {
+                    return res.status(400).json({
+                        error: error.details.map((detail) => detail.message),
+                    });
+                }
+            }
         }
 
         next();
-    } catch (error) {
+    } catch (err) {
         return res.status(500).json({ error: 'Validation error' });
     }
 };

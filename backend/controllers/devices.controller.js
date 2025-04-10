@@ -22,7 +22,21 @@ const getMyDevices = async (req, res) => {
     }
 };
 
+const deleteDevices = async (req, res) => {
+    try {
+        const deleted = await Device.findOneAndDelete({
+            _id: req.params.id,
+            owner: req.user.id,
+        });
+        if (!deleted) return fail(res, 404, 'Device not found');
+        return success(res, deleted, 'Device deleted');
+    } catch (err) {
+        return fail(res, 500, 'Failed to delete device');
+    }
+};
+
 module.exports = {
     registerDevice,
     getMyDevices,
+    deleteDevices
 };

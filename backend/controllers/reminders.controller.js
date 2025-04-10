@@ -1,5 +1,5 @@
 const { success, created, fail } = require('../utils/response');
-const reminderService = require('../services/reminder');
+const reminderService = require('../services/reminder.service');
 const Reminder = require('../models/Reminder');
 
 const createReminder = async (req, res) => {
@@ -33,8 +33,22 @@ const deleteReminder = async (req, res) => {
     }
 };
 
+const getReminderById = async (req, res) => {
+    try {
+        const reminder = await Reminder.findOne({
+            _id: req.params.id,
+            user: req.user.id,
+        });
+        if (!reminder) return fail(res, 404, 'Reminder not found');
+        return success(res, reminder);
+    } catch (err) {
+        return fail(res, 500, 'Failed to load reminder');
+    }
+};
+
 module.exports = {
     createReminder,
     getReminders,
     deleteReminder,
+    getReminderById
 };

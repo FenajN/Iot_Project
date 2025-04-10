@@ -2,12 +2,17 @@
 const Reminder = require('../models/Reminder');
 const ReminderLog = require('../models/ReminderLog');
 const Pet = require('../models/Pet');
-const { sendFeedingReminder } = require('./notification');
+const { sendFeedingReminder } = require('./notification.service');
 
 const createReminder = async (userId, data) => {
-    const reminder = await Reminder.create({ ...data, user: userId });
 
     const pet = await Pet.findById(data.pet);
+    if (!pet || pet.owner.toString() !== userId) {
+        throw new Error('You cannot create reminders for a pet you do not own');
+    }
+
+    const reminder = await Reminder.create({ ...data, user: userId });
+
     const petName = pet?.name || 'your pet';
 
     sendFeedingReminder(userId, petName);

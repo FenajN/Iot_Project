@@ -1,7 +1,7 @@
 //TODO: Implement the scheduler service that will run every minute and check for reminders that need to be sent out.
 const Reminder = require('../models/Reminder');
 const Pet = require('../models/Pet');
-const { sendFeedingReminder } = require('./notification');
+const { sendFeedingReminder } = require('./notification.service');
 const ReminderLog = require('../models/ReminderLog');
 
 const isSameDay = (date1, date2) =>
@@ -45,6 +45,8 @@ const runScheduledReminders = async () => {
                 status: 'notified',
                 executedAt: now,
             });
+            reminder.lastExecutedAt = now;
+            await reminder.save();
         }
 
         if (reminders.length > 0) {

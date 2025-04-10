@@ -12,10 +12,20 @@ const createPet = async (req, res) => {
 
 
 const getPets = async (req, res) => {
-    try{
-        const pets = await Pet.find({owner: req.user.id});
-        return success(res, pets);
-    } catch (err){
+    try {
+        const { page = 1, limit = 10 } = req.query;
+        const pets = await Pet.find({ owner: req.user.id })
+            .limit(limit)
+            .skip((page - 1) * limit)
+            .exec();
+        const count = await Pet.countDocuments({ owner: req.user.id });
+
+        return success(res, {
+            pets,
+            totalPages: Math.ceil(count / limit),
+            currentPage: page
+        });
+    } catch (err) {
         return fail(res, 500, 'Failed to load pets');
     }
 };

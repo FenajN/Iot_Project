@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const reminderController = require('../controllers/reminders');
+const reminderController = require('../controllers/reminders.controller');
 const authMiddleware = require('../middlewares/auth');
 
 router.post('/', authMiddleware(), reminderController.createReminder);
