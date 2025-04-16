@@ -1,10 +1,10 @@
 const WebSocket = require("ws")
-const NotificationsWsGateway = require("./gateways/NotificationsWsGateway")
+const NotificationWsGateway = require("./gateways/NotificationWsGateway")
 
 module.exports = class WsGatewaysInit {
     static init(httpServer) {
         const routes = {
-            "/notifications": NotificationsWsGateway
+            "/notifications": NotificationWsGateway
         }
         const wssMap = new Map()
         httpServer.on("upgrade", (req, socket, head) => {
@@ -18,7 +18,7 @@ module.exports = class WsGatewaysInit {
             if (!wss) {
                 wss = new WebSocket.Server({ noServer: true })
                 wssMap.set(pathname, wss)
-                GatewayClass.init(wss)
+                new GatewayClass(wss)
             }
             wss.handleUpgrade(req, socket, head, (ws) => {
                 wss.emit("connection", ws, req)

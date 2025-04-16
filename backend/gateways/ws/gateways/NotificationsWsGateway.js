@@ -4,16 +4,15 @@ const NotificationService = require("../../../services/notification.service")
 const WsGateway = require("../WsGateway")
 
 module.exports = class NotificationWsGateway {
-    static #clients = new Map()
-    static #notificationService = NotificationService
-
-    static init(wss) {
+    #clients = new Map()
+    #notificationService = NotificationService
+    constructor(wss) {
         const gateway = new WsGateway(wss, {
             get_notifications: this.#handleGetNotifications
         })
         this.#notificationService.events.on("notification.created", this.#notificationCreated.bind(this))
     }
-    static async #handleGetNotifications(ws, data) {
+    async #handleGetNotifications(ws, data) {
         const token = data.token
         if (!token) return ws.close()
         const decoded = jwt.verify(token, process.env.JWT_SECRET)
@@ -28,7 +27,7 @@ module.exports = class NotificationWsGateway {
             this.#notificationService.removeSocket(userId, ws)
         })
     }
-    static #notificationCreated(userId, message) {
+    #notificationCreated(userId, message) {
         const sockets = this.#notificationService.getSocketIds(userId)
         for (const ws of sockets) {
             try {
