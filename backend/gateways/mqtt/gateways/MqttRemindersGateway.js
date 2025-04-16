@@ -1,4 +1,10 @@
+const ReminderService = require("../../../services/reminder.service")
+
 module.exports = class MqttReminderGateway {
-    constructor() {}
-    getReminders() {}
+    constructor(broker) {
+        this.broker = broker
+    }
+    getReminders() {
+
+    }
 }
