@@ -10,7 +10,6 @@ module.exports = class MqttRemindersGateway {
     this.mqttGateway.subscribeTopic("get/reminders", this.#getReminders.bind(this))
   }
   async #getReminders(payload, clientId) {
-    console.log(payload, clientId)
     const { userId, page = 1, limit = 10 } = payload
     const device = await Device.findOne({ mqttClientId: clientId })
     if (!device || !device.isActive) {
@@ -20,7 +19,7 @@ module.exports = class MqttRemindersGateway {
         clientId
       )
     }
-    try {
+    try { 
       const reminders = await ReminderService.getReminders(userId, page, limit)
       this.#broker.publish(
         "get/reminders/response",
