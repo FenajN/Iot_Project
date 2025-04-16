@@ -1,5 +1,5 @@
 const WebSocket = require("ws")
-const NotificationWsGateway = require("./gateways/NotificationWsGateway")
+const NotificationWsGateway = require("./gateways/NotificationsWsGateway")
 
 module.exports = class WsGatewaysInit {
     static init(httpServer) {
