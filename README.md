@@ -13,3 +13,13 @@
 # TODO
 1. Backend MQTT Broker
 2. IoT Gateway
+
+# Developer Notes
+1. Mqtt clientId usage:
+    - AWS IoT Core, must match a registered thing name (device ID)
+2. Mqtt Security
+    Implemented:
+        1. clientId/deviceId lookup
+    TODO:
+        1. Username/Password Vs. JWT Token
+3. Adding reminders/sync-status topic to MQTT Broker
