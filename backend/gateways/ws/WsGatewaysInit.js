@@ -1,25 +1,20 @@
-const WebSocket = require("ws")
 const WsGatewayMapper = require("./WsGatewaysMapper")
 
 module.exports = class WsGatewaysInit {
     static init(httpServer) {
-        const routes = WsGatewayMapper
-        const wssMap = new Map()
+        const wsGatewaysMap = new Map()
+        for (const [key, WsGateway] of Object.entries(WsGatewayMapper)) {
+            wsGatewaysMap.set(key, new WsGateway())
+        }
         httpServer.on("upgrade", (req, socket, head) => {
             const pathname = new URL(req.url, `http://${req.headers.host}`).pathname
-            const GatewayClass = routes[pathname]
-            if (!GatewayClass) {
+            const wsGateway = wsGatewaysMap.get(pathname)
+            if (!wsGateway) {
                 socket.destroy()
                 return
             }
-            let wss = wssMap.get(pathname)
-            if (!wss) {
-                wss = new WebSocket.Server({ noServer: true })
-                wssMap.set(pathname, wss)
-                new GatewayClass(wss)
-            }
-            wss.handleUpgrade(req, socket, head, (ws) => {
-                wss.emit("connection", ws, req)
+            wsGateway.wss.handleUpgrade(req, socket, head, (ws) => {
+                wsGateway.wss.emit("connection", ws, req)
             })
         })
     }

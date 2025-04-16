@@ -35,9 +35,27 @@ class MqttBroker {
   }
   handlePacket(socket, packet) {
     switch (packet.cmd) {
-      case "connect":
-        this.clients.set(packet.clientId, socket)
-        socket.clientId = packet.clientId
+      case "connect": {
+        const clientId = packet.clientId
+        socket.clientId = clientId
+        this.clients.set(clientId, {
+          socket: socket,
+          write: (publishPacket) => {
+            try {
+              const raw = mqttPacket.generate({
+                cmd: "publish",
+                topic: publishPacket.topic,
+                payload: publishPacket.payload,
+                qos: 0,
+                retain: false,
+                dup: false,
+              })
+              socket.write(raw)
+            } catch (err) {
+              console.error("Failed to write MQTT publish packet:", err)
+            }
+          },
+        })
         socket.write(
           mqttPacket.generate({
             cmd: "connack",
@@ -45,9 +63,10 @@ class MqttBroker {
             sessionPresent: false,
           })
         )
-        console.log(`Client connected: ${packet.clientId}`)
+        console.log(`Client connected: ${clientId}`)
         break
-      case "subscribe":
+      }
+      case "subscribe": {
         if (!Array.isArray(packet.subscriptions)) {
           console.error("Invalid subscriptions format from client:", packet)
           return
@@ -62,42 +81,35 @@ class MqttBroker {
           const topic = sub.topic
           let qos = sub.qos
           if (typeof qos !== "number" || ![0, 1, 2].includes(qos)) {
-            console.warn(
-              `Invalid QoS "${qos}" for topic "${topic}", defaulting to 0`
-            )
+            console.warn(`Invalid QoS "${qos}" for topic "${topic}", defaulting to 0`)
             qos = 0
           }
           if (!this.subscriptions.has(topic)) {
             this.subscriptions.set(topic, new Set())
           }
           this.subscriptions.get(topic).add(socket.clientId)
-
           validSubscriptions.push(sub)
           grants.push(qos)
-        }
-        if (grants.length !== validSubscriptions.length) {
-          console.error("Mismatch between valid subscriptions and grants", {
-            expected: validSubscriptions.length,
-            actual: grants.length,
-          })
-          return
+          console.log(`[MQTT] ${socket.clientId} subscribed to ${topic}`)
         }
         try {
-            socket.write(
-                mqttPacket.generate({
-                  cmd: "suback",
-                  messageId: packet.messageId,
-                  granted: grants,
-                })
-              )              
+          socket.write(
+            mqttPacket.generate({
+              cmd: "suback",
+              messageId: packet.messageId,
+              granted: grants,
+            })
+          )
         } catch (err) {
           console.error("Failed to generate suback packet:", err)
         }
         break
-      case "publish":
+      }
+      case "publish": {
+        console.log(socket.clientId)
         this.publish(packet.topic, packet.payload, socket.clientId)
         break
-
+      }
       case "pingreq":
         socket.write(mqttPacket.generate({ cmd: "pingresp" }))
         break
@@ -108,19 +120,36 @@ class MqttBroker {
   }
   publish(topic, payload, senderId) {
     const subs = this.subscriptions.get(topic)
-    if (!subs) return
-    const packet = mqttPacket.generate({
-      cmd: "publish",
+    if (!subs) {
+      console.warn(`[MQTT] No subscribers for topic: ${topic}`)
+      return
+    }
+    const payloadBuffer = Buffer.isBuffer(payload)
+      ? payload
+      : Buffer.from(typeof payload === "string" ? payload : JSON.stringify(payload))
+    const packet = {
       topic,
-      payload,
-      qos: 0,
-      retain: false,
-      dup: false,
-    })
+      payload: payloadBuffer,
+      senderId,
+    }
     for (const clientId of subs) {
-      const clientSocket = this.clients.get(clientId)
-      if (clientSocket && clientId !== senderId) {
-        clientSocket.write(packet)
+      const client = this.clients.get(clientId)
+      if (!client) {
+        console.warn(`[MQTT] No client found for clientId: ${clientId}`)
+        continue
+      }
+      if (client.write.length === 1) {
+        client.write(packet)
+      } else {
+        const raw = mqttPacket.generate({
+          cmd: "publish",
+          topic: packet.topic,
+          payload: packet.payload,
+          qos: 0,
+          retain: false,
+          dup: false,
+        })
+        client.socket.write(raw)
       }
     }
   }

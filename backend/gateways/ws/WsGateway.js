@@ -1,27 +1,40 @@
 module.exports = class WsGateway {
-    constructor(wss, handlerMap = {}) {
-        this.wss = wss
-        this.handlerMap = handlerMap
-        wss.on("connection", (ws, req) => this.handleConnection(ws))
-    }
-    async handleConnection(ws) {
-        ws.on("message", async (message) => {
-            let data
-            try {
-                data = JSON.parse(message)
-            } catch {
-                return ws.send(JSON.stringify({ type: "error", message: "Invalid JSON" }))
-            }
-            const handler = this.handlerMap[data.type]
-            if (handler) {
+    #handleConnection
+    #handleDisconnect
+    #messageHandlers = new Map()
+    constructor(wss) {
+        wss.on("connection", async (ws, req) => {
+            ws.on("message", async (message) => {
+                let data
                 try {
-                    await handler(ws, data)
+                    data = JSON.parse(message)
                 } catch (err) {
-                    ws.send(JSON.stringify({ type: "error", message: err.message }))
+                    return ws.send(JSON.stringify({ type: "error", message: "Invalid JSON" }))
                 }
-            } else {
-                ws.send(JSON.stringify({ type: "error", message: `Unknown type: ${data.type}` }))
-            }
+                const messageHandler = this.#messageHandlers.get(data.type)
+                if (messageHandler) {
+                    try {
+                        await messageHandler(ws, data)
+                    } catch (err) {
+                        ws.send(JSON.stringify({ type: "error", message: err.message }))
+                    }
+                } else {
+                    ws.send(JSON.stringify({ type: "error", message: `Unknown type: ${data.type}` }))
+                }
+            })
+            ws.on("close", async () => {
+                await this.#handleDisconnect?.(ws)
+            })
+            await this.#handleConnection?.(ws, req)
         })
+    }
+    onConnection(handler) {
+        this.#handleConnection = handler
+    }
+    onDisconnect(handler) {
+        this.#handleDisconnect = handler
+    }
+    subscribeMessage(messageType, handler) {
+        this.#messageHandlers.set(messageType, handler)
     }
 }

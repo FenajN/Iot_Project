@@ -2,31 +2,49 @@ const jwt = require("jsonwebtoken")
 const User = require("../../../models/User")
 const NotificationService = require("../../../services/notification.service")
 const WsGateway = require("../WsGateway")
+const WebSocket = require("ws")
 
-module.exports = class NotificationWsGateway extends WsGateway {
+module.exports = class NotificationWsGateway {
     #clients = new Map()
     #notificationService = NotificationService
-    constructor(wss) {
-        const handlerMap = {
-            get_notifications: async (...args) => this.#handleGetNotifications(...args)
-        }
-        super(wss, handlerMap)
+    constructor() {
+        this.wss = new WebSocket.Server({ noServer: true })
+        this.WsGateway = new WsGateway(this.wss)
+        this.WsGateway.onConnection(this.#onConnection.bind(this))
+        this.WsGateway.onDisconnect(this.#onDisconnect.bind(this))
         this.#notificationService.events.on("notification.created", this.#notificationCreated.bind(this))
     }
-    async #handleGetNotifications(ws, data) {
-        const token = data.token
-        if (!token) return ws.close()
-        const decoded = jwt.verify(token, process.env.JWT_SECRET)
+    async #onConnection(ws, req) {
+        const authHeader = req.headers["authorization"]
+        if (!authHeader?.startsWith("Bearer ")) return ws.close()
+        const token = authHeader.slice(7)
+        if (!token) {
+            ws.send(JSON.stringify({ type: "error", message: "Missing or invalid Authorization header" }))
+            return ws.close()
+        }
+        let decoded
+        try {
+            decoded = jwt.verify(token, process.env.JWT_SECRET)
+        } catch (err) {
+            ws.send(JSON.stringify({ type: "error", message: "Invalid or expired token" }))
+            return ws.close()
+        }
         const user = await User.findById(decoded.id)
-        if (!user) return ws.close()
+        if (!user) {
+            ws.send(JSON.stringify({ type: "error", message: "User not found" }))
+            return ws.close()
+        }
         const userId = user._id.toString()
         this.#clients.set(ws, userId)
         this.#notificationService.addSocket(userId, ws)
         ws.send(JSON.stringify({ type: "connected", userId }))
-        ws.on("close", () => {
-            this.#clients.delete(ws)
+    }
+    async #onDisconnect(ws) {
+        const userId = this.#clients.get(ws)
+        if (userId) {
             this.#notificationService.removeSocket(userId, ws)
-        })
+        }
+        this.#clients.delete(ws)
     }
     #notificationCreated(userId, message) {
         const sockets = this.#notificationService.getSocketIds(userId)

@@ -1,25 +1,42 @@
 module.exports = class MqttGateway {
-    constructor(broker, clientId, handlerMap = {}) {
-        this.broker = broker
-        for (const topic of Object.keys(handlerMap)) {
-            if (!this.broker.subscriptions.has(topic)) {
-                this.broker.subscriptions.set(topic, new Set())
-            }
-            this.broker.subscriptions.get(topic).add(clientId)
-        }
-        this.broker.clients.set(clientId, {
-            write: async (packet) => {
-                const topic = packet.topic.toString()
-                const payload = JSON.parse(packet.payload.toString())
-                const handler = handlerMap[topic]
-                if (handler) {
-                    try {
-                        await handler(payload, clientId)
-                    } catch (err) {
-                        console.error(`Error handling MQTT topic ${topic}:`, err.message)
-                    }
-                }
-            }
-        })
+  constructor(broker) {
+    this.broker = broker
+  }
+  registerVirtualClient(topic, handler) {
+    const internalClientId = `$internal_gateway_${topic}`
+    if (!this.broker.subscriptions.has(topic)) {
+      this.broker.subscriptions.set(topic, new Set())
     }
+    this.broker.subscriptions.get(topic).add(internalClientId)
+    this.broker.clients.set(internalClientId, {
+      write: async (packet) => {
+        try {
+          const topic = packet.topic?.toString()
+          const payloadStr = packet.payload?.toString()
+          const senderId = packet.senderId
+          if (!topic || !payloadStr) return
+          let payload
+          try {
+            payload = JSON.parse(payloadStr)
+          } catch (err) {
+            console.warn(`Invalid JSON on topic "${topic}":`, payloadStr)
+            return
+          }
+          const handler = handlerMap[topic]
+          if (handler) {
+            await handler(payload, senderId)
+          } else {
+            console.warn(`No handler for topic: ${topic}`)
+          }
+        } catch (err) {
+          console.error("MQTT gateway handler error:", err)
+        }
+      },
+    })
+  }
+  registerVirtualClients(handlersMap) {
+    for (const [topic, handler] of Object.entries(handlersMap)) {
+      this.registerVirtualClient(topic, handler)
+    }  
+  }
 }
