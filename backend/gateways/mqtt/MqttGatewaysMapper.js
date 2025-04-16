@@ -1,4 +1,4 @@
-module.exports = {
-    MqttRemindersGateway: require("./gateways/MqttRemindersGateway"),
-    MqttReminderLogsGateway: require("./gateways/MqttReminderLogsGateway"),
-}
+module.exports = [
+    require("./gateways/MqttRemindersGateway"),
+    require("./gateways/MqttReminderLogsGateway")
+]
