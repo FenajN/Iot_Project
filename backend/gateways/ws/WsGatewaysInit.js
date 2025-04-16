@@ -1,11 +1,9 @@
 const WebSocket = require("ws")
-const NotificationWsGateway = require("./gateways/NotificationsWsGateway")
+const WsGatewayMapper = require("./WsGatewaysMapper")
 
 module.exports = class WsGatewaysInit {
     static init(httpServer) {
-        const routes = {
-            "/notifications": NotificationWsGateway
-        }
+        const routes = WsGatewayMapper
         const wssMap = new Map()
         httpServer.on("upgrade", (req, socket, head) => {
             const pathname = new URL(req.url, `http://${req.headers.host}`).pathname
