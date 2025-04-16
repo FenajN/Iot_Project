@@ -19,6 +19,10 @@ module.exports = class MqttReminderLogsGateway extends MqttGateway {
             )
         }
         await ReminderLogsService.submitLog(reminderId, status)
-        this.broker.publish("reminderlogs/status", JSON.stringify({ success: true }), "MqttReminderLogsGateway")
+        this.broker.publish(
+            "reminderlogs/status",
+            JSON.stringify({ success: true }),
+            "MqttReminderLogsGateway"
+        )
     }
 }
