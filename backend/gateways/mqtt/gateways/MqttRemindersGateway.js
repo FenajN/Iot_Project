@@ -4,13 +4,14 @@ const MqttGateway = require("../MqttGateway")
 
 module.exports = class MqttRemindersGateway extends MqttGateway {
     constructor(broker) {
-        super(broker, "MqttRemindersGateway", {
-            "reminders/get": this.#handleGet
-        })
+        const handlerMap = {
+            "reminders/get": async (...args) => this.#handleGet(...args)
+        }
+        super(broker, "MqttRemindersGateway", handlerMap)
     }
-    async #handleGet(payload) {
-        const { userId, deviceId, page = 1, limit = 10 } = payload
-        const device = await Device.findById(deviceId)
+    async #handleGet(payload, clientId) {
+        const { userId, page = 1, limit = 10 } = payload
+        const device = await Device.findOne({ mqttClientId: clientId })
         if (!device || !device.isActive) {
             return this.broker.publish(
                 "reminders/data",

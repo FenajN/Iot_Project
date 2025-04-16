@@ -14,7 +14,7 @@ module.exports = class MqttGateway {
                 const handler = handlerMap[topic]
                 if (handler) {
                     try {
-                        await handler(payload)
+                        await handler(payload, clientId)
                     } catch (err) {
                         console.error(`Error handling MQTT topic ${topic}:`, err.message)
                     }

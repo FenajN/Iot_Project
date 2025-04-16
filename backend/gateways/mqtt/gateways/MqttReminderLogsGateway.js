@@ -4,13 +4,14 @@ const MqttGateway = require("../MqttGateway")
 
 module.exports = class MqttReminderLogsGateway extends MqttGateway {
     constructor(broker) {
-        super(broker, "MqttReminderLogsGateway", {
-            "reminderlogs/submit": this.#handleSubmit
-        })
+        const handlerMap = {
+            "reminderlogs/submit": async (...args) => this.#handleSubmit(...args)
+        }
+        super(broker, "MqttReminderLogsGateway", handlerMap)
     }
-    async #handleSubmit(payload) {
-        const { reminderId, status, deviceId } = payload
-        const device = await Device.findById(deviceId)
+    async #handleSubmit(payload, clientId) {
+        const { reminderId, status } = payload
+        const device = await Device.findOne({ mqttClientId: clientId })
         if (!device || !device.isActive) {
             return this.broker.publish(
                 "reminderlogs/status",

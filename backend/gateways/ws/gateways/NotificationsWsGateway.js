@@ -3,13 +3,14 @@ const User = require("../../../models/User")
 const NotificationService = require("../../../services/notification.service")
 const WsGateway = require("../WsGateway")
 
-module.exports = class NotificationWsGateway {
+module.exports = class NotificationWsGateway extends WsGateway {
     #clients = new Map()
     #notificationService = NotificationService
     constructor(wss) {
-        const gateway = new WsGateway(wss, {
-            get_notifications: this.#handleGetNotifications
-        })
+        const handlerMap = {
+            get_notifications: async (...args) => this.#handleGetNotifications(...args)
+        }
+        super(wss, handlerMap)
         this.#notificationService.events.on("notification.created", this.#notificationCreated.bind(this))
     }
     async #handleGetNotifications(ws, data) {
