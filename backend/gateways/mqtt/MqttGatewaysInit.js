@@ -1,12 +1,12 @@
-const MqttRemindersGateway = require("./gateways/MqttRemindersGateway")
-const MqttReminderLogsGateway = require("./gateways/MqttReminderLogsGateway")
 const MqttBroker = require("./MqttBroker")
+const MqttGatewaysMapper = require("./MqttGatewaysMapper")
 
 module.exports = class MqttGatewaysInit {
     static broker
-    static init() {
-        this.broker = new MqttBroker(1883)
-        new MqttRemindersGateway(this.broker)
-        new MqttReminderLogsGateway(this.broker)
+    static init(port = 1883) {
+        this.broker = new MqttBroker(port)
+        for (const GatewayClass of Object.values(MqttGatewaysMapper)) {
+            new GatewayClass(this.broker)
+        }
     }
 }
