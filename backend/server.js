@@ -11,7 +11,7 @@ const petRoutes = require('./routes/pets.routes');
 const reminderRoutes = require('./routes/reminders.routes');
 const deviceRoutes = require('./routes/devices.routes');
 const cron = require('node-cron');
-const { runScheduledReminders } = require('./services/scheduler.service');
+const { runScheduledReminders, recoverMissedNotifications } = require('./services/scheduler.service');
 const feedingRoutes = require('./routes/feeding.routes');
 const GatewaysInit = require("./gateways/GatewaysInit")
 
@@ -53,7 +53,8 @@ if (config.NODE_ENV !== "test") {
     server = app.listen(config.PORT, () => {
         console.log(`Server running on port ${config.PORT}`);
     });
-    GatewaysInit.init(server)
+    GatewaysInit.init(server);
+    recoverMissedNotifications();
 }
 
 cron.schedule('* * * * *', runScheduledReminders);
