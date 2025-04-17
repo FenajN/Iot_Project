@@ -6,16 +6,15 @@ module.exports = class MqttPacketHandler {
     #socket
     #packet
     #topic
-    #clientId
     constructor(broker, socket, packet) {
         this.#broker = broker
         this.#socket = socket
         this.#packet = packet
         this.#topic = packet.topic?.trim()
-        this.#clientId = packet.clientId
     }
     connect() {
-        this.#broker.clients.set(this.#clientId, new MqttClient(this.#socket))
+        this.#socket.clientId = this.#packet.clientId
+        this.#broker.clients.set(this.#socket.clientId, new MqttClient(this.#socket))
         this.#socket.write(
             mqttPacket.generate({
                 cmd: "connack",
@@ -23,6 +22,7 @@ module.exports = class MqttPacketHandler {
                 sessionPresent: false,
             })
         )
+        console.log("MQTT Broker:", "client connected with clientId", this.#socket.clientId)
     }
     publish() {
         const handler = this.#broker.topics.get(this.#topic.trim())
@@ -32,10 +32,11 @@ module.exports = class MqttPacketHandler {
             const rawPayload = this.#packet.payload
             parsed = typeof rawPayload === "string" ? JSON.parse(rawPayload) : JSON.parse(rawPayload.toString())
         } catch (err) {
-            console.warn("MQTT Broker:", "Failed to parse incoming payload on", this.#topic, "from", this.#clientId)
+            console.warn("MQTT Broker:", "failed to parse incoming payload on", this.#topic, "from", this.#socket.clientId)
             return
         }
-        handler(parsed, this.#clientId)
+        console.log("MQTT Broker:", "client sent request to topic,", this.#topic, "with payload", parsed)
+        handler(parsed, this.#socket.clientId)
     }
     subscribe() {
         const grants = (this.#packet.subscriptions || []).map(() => 0)
@@ -52,5 +53,6 @@ module.exports = class MqttPacketHandler {
     }
     disconnect() {
         this.#socket.end()
+        console.log("MQTT Broker:", "client disconnected with clientId", this.#socket.clientId)
     }
 }

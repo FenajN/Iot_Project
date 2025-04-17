@@ -1,5 +1,8 @@
 const Pet = require("../models/Pet");
 const {success, created, fail} = require("../utils/response");
+const Reminder = require("../models/Reminder");
+const ReminderLog = require("../models/ReminderLog");
+
 
 const createPet = async (req, res) => {
     try{
@@ -49,15 +52,24 @@ const updatePet = async (req, res) => {
 };
 const deletePet = async (req, res) => {
     try {
-        const deleted = await Pet.findOneAndDelete({
-            _id: req.params.id,
-            owner: req.user.id,
-        });
-        if (!deleted) return fail(res, 404, 'Pet not found');
-        return success(res, deleted, 'Pet deleted successfully');
+        const pet = await Pet.findOne({ _id: req.params.id, owner: req.user.id });
+        if (!pet) return fail(res, 404, 'Pet not found');
+
+        const reminders = await Reminder.find({ pet: pet._id });
+        const reminderIds = reminders.map(r => r._id);
+
+        await ReminderLog.deleteMany({ reminder: { $in: reminderIds } });
+
+        await Reminder.deleteMany({ pet: pet._id });
+
+        await Pet.findByIdAndDelete(pet._id);
+
+        return success(res, null, 'Pet and related reminders deleted');
     } catch (err) {
+        console.error("Failed to delete pet:", err.message);
         return fail(res, 500, 'Failed to delete pet');
     }
+
 };
 
 const getPetById = async (req, res) => {

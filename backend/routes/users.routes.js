@@ -5,6 +5,6 @@ const authMiddleware = require('../middlewares/auth');
 
 router.get('/me', authMiddleware(), userController.getCurrentUser);
 router.put('/me', authMiddleware(), userController.updateUser);
-router.delete('/me', authMiddleware(), userController.deleteUser);
+router.delete('/:id', authMiddleware(), userController.deleteUser);
 
 module.exports = router;

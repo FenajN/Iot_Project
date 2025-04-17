@@ -6,5 +6,6 @@ const authMiddleware = require('../middlewares/auth');
 router.post('/', authMiddleware(), reminderController.createReminder);
 router.get('/', authMiddleware(), reminderController.getReminders);
 router.delete('/:id', authMiddleware(), reminderController.deleteReminder);
+router.get('/:id', authMiddleware(), reminderController.getReminderById);
 
 module.exports = router;

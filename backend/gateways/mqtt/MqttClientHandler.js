@@ -49,7 +49,7 @@ module.exports = class MqttClientHandler {
         this.#socket.destroy()
     }
     #onClose() {
-        const clientId = socket.clientId
+        const clientId = this.#socket.clientId
         if (clientId) {
             this.#broker.clients.delete(clientId)
         }

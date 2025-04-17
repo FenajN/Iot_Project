@@ -14,9 +14,12 @@ module.exports = class MqttBroker {
     this.topics.set(topic, handler)
   }
   publish(topic, payload, clientId) {
-    console.log("MQTT Broker:", "publish,", JSON.stringify({topic: topic, payload: payload, clientId: clientId}))    
+    console.log("MQTT Broker:", "publishing...,", JSON.stringify({topic: topic, payload: payload, clientId: clientId}))    
     const client = this.clients.get(clientId)
-    if (!client) { return }
+    if (!client) {
+      console.error("MQTT Broker:", "failed to publish, no client found, received clientId:", clientId)    
+      return
+    }
     const bufferPayload = Buffer.from(JSON.stringify(payload))
     client.write(topic, bufferPayload)
   }

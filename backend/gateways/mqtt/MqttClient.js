@@ -9,13 +9,14 @@ module.exports = class MqttClient {
         try {
             const packet = mqttPacket.generate({
                 cmd: "publish",
-                topic,
+                topic: topic,
                 payload: payloadBuffer,
                 qos: 0,
                 retain: false,
-                dup: false
+                dup: false,
             })
             this.#socket.write(packet)
+            console.log("MQTT Broker:", "MQTT publish packet written successfully")
         } catch (err) {
             console.error("MQTT Broker:", "failed to write MQTT publish packet,", err)
         }

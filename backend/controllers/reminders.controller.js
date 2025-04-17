@@ -7,8 +7,10 @@ const createReminder = async (req, res) => {
         const reminder = await reminderService.createReminder(req.user.id, req.body);
         return created(res, reminder, 'Reminder created');
     } catch (err) {
-        return fail(res, 500, 'Failed to create reminder');
+        console.error('Reminder creation failed:', err.message);
+        return fail(res, 400, err.message);
     }
+
 };
 
 const getReminders = async (req, res) => {

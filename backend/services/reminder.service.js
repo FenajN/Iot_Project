@@ -11,7 +11,7 @@ const createReminder = async (userId, data) => {
     }
     const reminder = await Reminder.create({ ...data, user: userId });
     const petName = pet?.name || 'your pet';
-    sendFeedingReminder(userId, petName);
+    await sendFeedingReminder(userId, petName);
     return reminder;
 };
 
