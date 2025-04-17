@@ -13,11 +13,10 @@ const deviceRoutes = require('./routes/devices.routes');
 const cron = require('node-cron');
 const { runScheduledReminders } = require('./services/scheduler.service');
 const feedingRoutes = require('./routes/feeding.routes');
-const { runScheduledReminders } = require('./services/scheduler');
 const GatewaysInit = require("./gateways/GatewaysInit")
 
 // init services
-require("./services/notification")
+require("./services/notification.service")
 
 const app = express();
 
