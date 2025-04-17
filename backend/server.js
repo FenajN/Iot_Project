@@ -17,6 +17,7 @@ const GatewaysInit = require("./gateways/GatewaysInit")
 
 // init services
 require("./services/notification.service")
+require("./services/ReminderLogs.service")
 
 const app = express();
 

@@ -1,44 +1,57 @@
 const jwt = require("jsonwebtoken")
 const User = require("../../../models/User")
 const NotificationService = require("../../../services/notification.service")
+const WsGateway = require("../WsGateway")
+const WebSocket = require("ws")
 
 module.exports = class NotificationWsGateway {
-    static #wss
-    static #notificationService
-    static #clients = new Map()
-    static init(wss) {
-        this.#wss = wss
-        this.#notificationService = NotificationService
-        wss.on("connection", this.#connected.bind(this))
+    #clients = new Map()
+    #notificationService = NotificationService
+    constructor() {
+        this.wss = new WebSocket.Server({ noServer: true })
+        this.WsGateway = new WsGateway(this.wss)
+        this.WsGateway.onConnection(this.#onConnection.bind(this))
+        this.WsGateway.onDisconnect(this.#onDisconnect.bind(this))
         this.#notificationService.events.on("notification.created", this.#notificationCreated.bind(this))
     }
-    static async #connected(ws, request) {
-        try {
-            const url = new URL(request.url, `http://${request.headers.host}`)
-            const token = url.searchParams.get("token")
-            if (!token) return ws.close()
-            const decoded = jwt.verify(token, process.env.JWT_SECRET)
-            const user = await User.findById(decoded.id)
-            if (!user) return ws.close()
-            const userId = user._id.toString()
-            this.#clients.set(ws, userId)
-            this.#notificationService.addSocket(userId, ws)
-            ws.send(JSON.stringify({ type: "connected", userId }))
-            ws.on("close", () => this.#closed.bind(ws, userId))
-        } catch (err) {
-            ws.close()
+    async #onConnection(ws, req) {
+        const authHeader = req.headers["authorization"]
+        if (!authHeader?.startsWith("Bearer ")) return ws.close()
+        const token = authHeader.slice(7)
+        if (!token) {
+            ws.send(JSON.stringify({ type: "error", message: "Missing or invalid Authorization header" }))
+            return ws.close()
         }
+        let decoded
+        try {
+            decoded = jwt.verify(token, process.env.JWT_SECRET)
+        } catch (err) {
+            ws.send(JSON.stringify({ type: "error", message: "Invalid or expired token" }))
+            return ws.close()
+        }
+        const user = await User.findById(decoded.id)
+        if (!user) {
+            ws.send(JSON.stringify({ type: "error", message: "User not found" }))
+            return ws.close()
+        }
+        const userId = user._id.toString()
+        this.#clients.set(ws, userId)
+        this.#notificationService.addSocket(userId, ws)
+        ws.send(JSON.stringify({ type: "connected", userId }))
     }
-    static async #closed(ws, userId) {
-        his.#clients.delete(ws)
-        this.#notificationService.removeSocket(userId, ws)
+    async #onDisconnect(ws) {
+        const userId = this.#clients.get(ws)
+        if (userId) {
+            this.#notificationService.removeSocket(userId, ws)
+        }
+        this.#clients.delete(ws)
     }
-    static #notificationCreated(userId, message) {
+    #notificationCreated(userId, message) {
         const sockets = this.#notificationService.getSocketIds(userId)
         for (const ws of sockets) {
             try {
                 ws.send(JSON.stringify({ type: "notification", message }))
-            } catch (e) {
+            } catch (err) {
                 ws.terminate()
             }
         }

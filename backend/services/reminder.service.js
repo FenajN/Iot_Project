@@ -5,18 +5,13 @@ const Pet = require('../models/Pet');
 const { sendFeedingReminder } = require('./notification.service');
 
 const createReminder = async (userId, data) => {
-
     const pet = await Pet.findById(data.pet);
     if (!pet || pet.owner.toString() !== userId) {
         throw new Error('You cannot create reminders for a pet you do not own');
     }
-
     const reminder = await Reminder.create({ ...data, user: userId });
-
     const petName = pet?.name || 'your pet';
-
     sendFeedingReminder(userId, petName);
-
     return reminder;
 };
 
@@ -28,7 +23,27 @@ const logReminderStatus = async (reminderId, status) => {
     });
 };
 
+async function getReminders(userId, page = 1, limit = 10) {
+    const skip = (page - 1) * limit
+    const [reminders, totalItems] = await Promise.all([
+        Reminder.find({ user: userId, isActive: true })
+            .populate("pet")
+            .skip(skip)
+            .limit(limit),
+        Reminder.countDocuments({ user: userId, isActive: true })
+    ])
+    return {
+        reminders,
+        page,
+        limit,
+        totalPages: Math.ceil(totalItems / limit),
+        totalItems
+    }
+}
+
+
 module.exports = {
     createReminder,
     logReminderStatus,
+    getReminders
 };
