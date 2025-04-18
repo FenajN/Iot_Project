@@ -1,4 +1,4 @@
-const MqttBroker = require("./MqttBroker")
+const MqttBroker = require("./mqtt-broker/MqttBroker")
 const MqttGatewaysMapper = require("./MqttGatewaysMapper")
 
 module.exports = class MqttGatewaysInit {
