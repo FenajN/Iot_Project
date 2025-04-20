@@ -14,16 +14,27 @@ module.exports = class MqttBroker {
     this.topics.set(topic, handler)
   }
   publish(topic, clientId, payload) {
-    console.log("MQTT Broker:", "publishing...,", {topic: topic, payload: payload, clientId: clientId})    
-    const client = this.clients.get(clientId)
-    if (!client) {
-      console.error("MQTT Broker:", "failed to publish, no client found, received clientId:", clientId)    
-      return
+    try {
+      console.log("MQTT Broker:", "publishing...,", {topic: topic, payload: payload, clientId: clientId})    
+      const client = this.clients.get(clientId)
+      if (!client) {
+        console.error("MQTT Broker:", "failed to publish, no client found, received clientId:", clientId)    
+        return
+      }
+      if (!client.isSubscribed(topic)) {
+        console.error("MQTT Broker:", "client is not subscribed to topic", topic)   
+        return
+      }
+      client.write(topic, payload)
+    } catch (err) {
+      const msg = err?.message || ""
+      if (msg.includes("socket is destroyed") || msg.includes("destroyed or missing")) {
+        console.warn("MQTT Broker:", "publish failed — socket destroyed for client", clientId)
+      } else if (msg.includes("socket.write failed unexpectedly")) {
+        console.warn("MQTT Broker:", "publish failed — socket write error for client", clientId, "-", msg)
+      } else {
+        console.error("MQTT Broker:", "error while broker.publish()", err)
+      }
     }
-    if (!client.isSubscribed(topic)) {
-      console.error("MQTT Broker:", "client is not subscribed to topic", topic)   
-      return
-    }
-    client.write(topic, payload)
   }
 }
