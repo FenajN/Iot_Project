@@ -23,3 +23,4 @@
     TODO:
         1. Username/Password Vs. JWT Token
 3. Adding reminders/sync-status topic to MQTT Broker
+4. Add event for NotificationService that user is on website connected WS.
