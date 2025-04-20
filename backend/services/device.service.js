@@ -6,6 +6,7 @@ module.exports = class DeviceService {
         
     }
     static buzzerStarted(deviceId) {
+        
     }
     static startBuzzer(deviceId) {
         this.events.emit("startBuzzer", deviceId)

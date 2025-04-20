@@ -48,7 +48,7 @@ exports.deleteLog = async (req, res) => {
 
 exports.createLog = async(req, res) => {
     try {
-        const createReminderDtoResponse = await ReminderLogService.createLog(req.body.reminder, req.body.status)
+        const createReminderDtoResponse = await ReminderLogService.createLog(req.user.id, req.body.reminder, req.body.status)
         return created(res, createReminderDtoResponse)
     } catch (err) {
         if (err.message.includes("does not exist")) {
@@ -56,6 +56,9 @@ exports.createLog = async(req, res) => {
         }
         if (err.message.includes("already exists")) {
             return fail(res, 409, err.message)
+        }
+        if (err.message.includes("does not belong to the current user")) {
+            return fail(res, 403, err.message)
         }
         return fail(res, 500, "Failed to submit log")
     }
