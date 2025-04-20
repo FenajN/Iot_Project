@@ -18,7 +18,6 @@ module.exports = class NotificationWsGateway {
     async #onConnection(ws, req) {
         const parsedUrl = url.parse(req.url, true)
         const token = parsedUrl.query.token
-        console.log(token)
         if (!token) {
             ws.send(JSON.stringify({ type: "error", message: "Missing or invalid Authorization header" }))
             return ws.close()

@@ -15,10 +15,13 @@ const createReminder = async (req, res) => {
 
 const getReminders = async (req, res) => {
     try {
-        const reminders = await Reminder.find({ user: req.user.id });
+        const page = parseInt(req.query.page) || 1
+        const limit = parseInt(req.query.limit) || 10
+        const reminders = await reminderService.getReminders(req.user.id, page, limit)
         return success(res, reminders);
     } catch (err) {
-        return fail(res, 500, 'Failed to load reminders');
+        console.log(err)
+        return fail(res, 500, 'Failed to load reminders')
     }
 };
 
