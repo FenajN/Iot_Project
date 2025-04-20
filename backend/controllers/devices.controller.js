@@ -49,10 +49,25 @@ const getDeviceById = async (req, res) => {
     }
 };
 
+const updateDevice = async (req, res) => {
+    try {
+        const updated = await Device.findOneAndUpdate(
+            { _id: req.params.id, owner: req.user.id },
+            req.body,
+            { new: true }
+        );
+        if (!updated) return fail(res, 404, 'Device not found');
+        return success(res, updated, 'Device updated');
+    } catch (err) {
+        return fail(res, 500, 'Failed to update device');
+    }
+};
+
 
 module.exports = {
     registerDevice,
     getMyDevices,
     deleteDevices,
-    getDeviceById
+    getDeviceById,
+    updateDevice
 };
