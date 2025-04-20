@@ -9,6 +9,7 @@ const errorHandler = require('./middlewares/errorHandler');
 const userRoutes = require('./routes/users.routes');
 const petRoutes = require('./routes/pets.routes');
 const reminderRoutes = require('./routes/reminders.routes');
+const reminderLogsRoutes = require('./routes/reminderLogs.routes');
 const deviceRoutes = require('./routes/devices.routes');
 const cron = require('node-cron');
 const { runScheduledReminders, recoverMissedNotifications } = require('./services/scheduler.service');
@@ -46,6 +47,7 @@ app.use('/api/pets', petRoutes);
 app.use('/api/reminders', reminderRoutes);
 app.use('/api/devices', deviceRoutes);
 app.use('/api/feeding', feedingRoutes);
+app.use('/api/reminder-logs', reminderLogsRoutes);
 app.use(errorHandler)
 
 let server;
