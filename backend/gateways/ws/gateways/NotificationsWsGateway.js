@@ -3,6 +3,7 @@ const User = require("../../../models/User")
 const NotificationService = require("../../../services/notification.service")
 const WsGateway = require("../WsGateway")
 const WebSocket = require("ws")
+const url = require("url")
 
 module.exports = class NotificationWsGateway {
     #clients = new Map()
@@ -15,9 +16,9 @@ module.exports = class NotificationWsGateway {
         this.#notificationService.events.on("notification.created", this.#notificationCreated.bind(this))
     }
     async #onConnection(ws, req) {
-        const authHeader = req.headers["authorization"]
-        if (!authHeader?.startsWith("Bearer ")) return ws.close()
-        const token = authHeader.slice(7)
+        const parsedUrl = url.parse(req.url, true)
+        const token = parsedUrl.query.token
+        console.log(token)
         if (!token) {
             ws.send(JSON.stringify({ type: "error", message: "Missing or invalid Authorization header" }))
             return ws.close()
