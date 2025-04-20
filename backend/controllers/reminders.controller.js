@@ -17,13 +17,14 @@ const getReminders = async (req, res) => {
     try {
         const page = parseInt(req.query.page) || 1
         const limit = parseInt(req.query.limit) || 10
-        const reminders = await reminderService.getReminders(req.user.id, page, limit)
+        const fromDate = req.query.fromDate?.trim() || null
+        const reminders = await reminderService.getReminders(req.user.id, page, limit, fromDate)
         return success(res, reminders);
     } catch (err) {
         console.log(err)
         return fail(res, 500, 'Failed to load reminders')
     }
-};
+}
 
 async function deleteReminder(req, res) {
     await reminderService.deleteReminder(req.user.id, req.params.id)

@@ -22,14 +22,22 @@ const logReminderStatus = async (reminderId, status) => {
     });
 };
 
-async function getReminders(userId, page = 1, limit = 10) {
-    const skip = (page - 1) * limit
+async function getReminders(userId, page = 1, limit = 10, fromDate = null) {
+    const skip = (page - 1) * limit;
+    const query = {
+        user: userId,
+        isActive: true
+    }
+    if (fromDate) {
+        const isoString = fromDate.toISOString().slice(0, 16)
+        query.time = { $gte: isoString }
+    }
     const [reminders, totalItems] = await Promise.all([
-        Reminder.find({ user: userId, isActive: true })
+        Reminder.find(query)
             .populate("pet")
             .skip(skip)
             .limit(limit),
-        Reminder.countDocuments({ user: userId, isActive: true })
+        Reminder.countDocuments(query)
     ])
     return {
         reminders,
