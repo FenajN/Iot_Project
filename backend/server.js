@@ -14,11 +14,13 @@ const deviceRoutes = require('./routes/devices.routes');
 const cron = require('node-cron');
 const { runScheduledReminders, recoverMissedNotifications } = require('./services/scheduler.service');
 const feedingRoutes = require('./routes/feeding.routes');
-const GatewaysInit = require("./gateways/GatewaysInit")
+const WsGatewayFactory = require("./gateways/ws/WsGatewayFactory")
+const MqttGatewayFactory = require("./gateways/mqtt/MqttGatewayFactory")
 
 // init services
+require("./services/device.service")
 require("./services/notification.service")
-require("./services/ReminderLogs.service")
+require("./services/reminderlog.service")
 
 const app = express();
 
@@ -55,7 +57,8 @@ if (config.NODE_ENV !== "test") {
     server = app.listen(config.PORT, () => {
         console.log(`Server running on port ${config.PORT}`);
     });
-    GatewaysInit.init(server);
+    WsGatewayFactory.create(server)
+    MqttGatewayFactory.create()
     recoverMissedNotifications();
 }
 

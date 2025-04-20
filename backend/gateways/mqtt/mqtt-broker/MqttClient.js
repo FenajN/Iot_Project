@@ -13,7 +13,7 @@ module.exports = class MqttClient {
         const packet = {
             cmd: "publish",
             topic,
-            payload: Buffer.from(JSON.stringify(payload)),
+            payload: payload != null ? Buffer.from(JSON.stringify(payload)) : Buffer.alloc(0)            ,
             qos,
             retain: false,
             dup: false,
@@ -43,7 +43,7 @@ module.exports = class MqttClient {
         const packet = {
             cmd: "publish",
             topic,
-            payload: Buffer.from(JSON.stringify(payload)),
+            payload: payload != null ? Buffer.from(JSON.stringify(payload)) : Buffer.alloc(0)            ,
             qos,
             retain: false,
             dup: false,

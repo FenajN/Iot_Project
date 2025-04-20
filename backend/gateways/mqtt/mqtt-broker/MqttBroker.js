@@ -13,7 +13,7 @@ module.exports = class MqttBroker {
   subscribe(topic, handler) {
     this.topics.set(topic, handler)
   }
-  publish(topic, payload, clientId) {
+  publish(topic, clientId, payload) {
     console.log("MQTT Broker:", "publishing...,", {topic: topic, payload: payload, clientId: clientId})    
     const client = this.clients.get(clientId)
     if (!client) {

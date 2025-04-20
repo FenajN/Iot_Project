@@ -1,11 +1,7 @@
-const WsGatewayMapper = require("./WsGatewaysMapper")
+const NotficiationsWsGateway = require("./gateways/NotificationsWsGateway")
 
-module.exports = class WsGatewaysInit {
-    static init(httpServer) {
-        const wsGatewaysMap = new Map()
-        for (const [key, WsGateway] of Object.entries(WsGatewayMapper)) {
-            wsGatewaysMap.set(key, new WsGateway())
-        }
+module.exports = class WsGatewayFactory {
+    static #handleHttpServerUpgrade(httpServer, wsGatewaysMap) {
         httpServer.on("upgrade", (req, socket, head) => {
             const pathname = new URL(req.url, `http://${req.headers.host}`).pathname
             const wsGateway = wsGatewaysMap.get(pathname)
@@ -17,5 +13,10 @@ module.exports = class WsGatewaysInit {
                 wsGateway.wss.emit("connection", ws, req)
             })
         })
+    }
+    static create(httpServer) {
+        const wsGatewaysMap = new Map()
+        wsGatewaysMap.set("/notifications", new NotficiationsWsGateway())
+        this.#handleHttpServerUpgrade(httpServer, wsGatewaysMap)
     }
 }

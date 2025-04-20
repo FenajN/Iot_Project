@@ -22,11 +22,22 @@ const getReminders = async (req, res) => {
     }
 };
 
-async function deleteReminder(userId, reminderId) {
+async function deleteReminder(req, res) {
+    await reminderService.deleteReminder(req.user.id, req.params.id)
+    return success(res)
 }
 
 const getReminderById = async (req, res) => {
-    return await reminderService.deleteReminder()
+    try {
+        const reminder = await Reminder.findOne({ _id: req.params.id, user: req.user.id });
+        if (!reminder) {
+            return fail(res, 404, 'Reminder not found');
+        }
+        return success(res, reminder);
+    } catch (err) {
+        console.error('Failed to fetch reminder:', err.message);
+        return fail(res, 500, 'Failed to fetch reminder');
+    }
 };
 
 module.exports = {

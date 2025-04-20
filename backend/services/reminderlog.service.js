@@ -1,6 +1,6 @@
 const ReminderLogModel = require("../models/ReminderLog")
 
-module.exports = class ReminderLogsServices {
+module.exports = class ReminderLogServices {
     static async createReminderLog(reminderId, status) {
         const existing = await ReminderLog.findOne({ reminder: reminderId })
         if (existing) {

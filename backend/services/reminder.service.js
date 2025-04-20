@@ -1,4 +1,3 @@
-//TODO
 const Reminder = require('../models/Reminder');
 const ReminderLog = require('../models/ReminderLog');
 const Pet = require('../models/Pet');
