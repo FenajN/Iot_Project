@@ -24,6 +24,9 @@ module.exports = class MqttClient {
         this.socket.write(mqttPacket.generate(packet))
         console.log("MQTT Broker:", "MQTT v3 publish packet written successfully (QoS " + qos + ")")
     }
+    #generateV4Packet(topic, payload, qos, messageId) {
+        this.#generateV3Packet(topic, payload, qos, messageId)
+    }
     #generateV5Packet(topic, payload, qos, messageId) {
         const chunks = []
         const writable = new Writable({
@@ -55,12 +58,16 @@ module.exports = class MqttClient {
         writable.end()
     }
     write(topic, payload, qos = 0, messageId) {
+        const mqttVersionPacketGenerators = {
+            3: this.#generateV3Packet,
+            4: this.#generateV4Packet,
+            5: this.#generateV5Packet
+        }
         try {
             const mqttVersion = this.socket.mqttVersion
-            if (mqttVersion === 3) {
-                this.#generateV3Packet(topic, payload, qos, messageId)
-            } else if (mqttVersion === 5) {
-                this.#generateV5Packet(topic, payload, qos, messageId)
+            const mqttPacketGenerator = mqttVersionPacketGenerators[mqttVersion]
+            if (mqttPacketGenerator) {
+                mqttPacketGenerator(topic, payload, qos, messageId)
             } else {
                 console.error("MQTT Broker:", "unsupported MQTT version:", mqttVersion)
             }

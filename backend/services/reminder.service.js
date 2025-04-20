@@ -41,9 +41,18 @@ async function getReminders(userId, page = 1, limit = 10) {
     }
 }
 
+async function deleteReminder(userId, reminderId) {
+    const reminder = await Reminder.findOne({ _id: reminderId, user: userId })
+    if (!reminder) {
+        throw new Error('Reminder not found or does not belong to user')
+    }
+    await reminder.deleteOne()
+    return reminder
+}
 
 module.exports = {
     createReminder,
     logReminderStatus,
+    deleteReminder,
     getReminders
 };

@@ -15,21 +15,3 @@ module.exports = class MqttReminderLogsGateway {
     )
   }
 }
-
-/*
-const { reminderId, status } = payload
-    const device = await Device.findOne({ mqttClientId: clientId })
-    if (!device || !device.isActive) {
-      return this.#broker.publish(
-        "post/reminder-logs/response",
-        JSON.stringify({ success: false, message: "Invalid or inactive device" }),
-        "MqttReminderLogsGateway"
-      )
-    }
-    await ReminderLogsService.submitLog(reminderId, status)
-    this.#broker.publish(
-      "post/reminder-logs/response",
-      JSON.stringify({ success: true }),
-      "MqttReminderLogsGateway"
-    )
-*/

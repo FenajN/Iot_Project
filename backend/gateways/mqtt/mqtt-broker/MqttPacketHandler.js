@@ -15,6 +15,8 @@ module.exports = class MqttPacketHandler {
     connect() {
         this.#socket.mqttVersion = this.#packet.protocolVersion
         this.#socket.clientId = this.#packet.clientId
+        this.#socket.username = this.#packet.username
+        this.#socket.password = this.#packet.password
         this.#broker.clients.set(this.#socket.clientId, new MqttClient(this.#socket))
         this.#socket.write(
             mqttPacket.generate({
