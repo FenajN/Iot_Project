@@ -2,16 +2,31 @@ const Pet = require("../models/Pet");
 const {success, created, fail} = require("../utils/response");
 const Reminder = require("../models/Reminder");
 const ReminderLog = require("../models/ReminderLog");
+const Device = require('../models/Device');
 
 
 const createPet = async (req, res) => {
-    try{
-        const pet = await Pet.create({ ...req.body, owner: req.user.id});
+    try {
+        const { device, ...petData } = req.body;
+
+        if (device) {
+            const foundDevice = await Device.findOne({ _id: device, owner: req.user.id });
+            if (!foundDevice) return fail(res, 403, 'Device not found or not yours');
+
+            const alreadyAssigned = await Pet.findOne({ device });
+            if (alreadyAssigned) return fail(res, 409, 'Device already assigned to another pet');
+
+            petData.device = device;
+        }
+
+        const pet = await Pet.create({ ...petData, owner: req.user.id });
         return created(res, pet, "Pet created successfully");
-    } catch (err){
+    } catch (err) {
+        console.error("Failed to create pet:", err.message);
         return fail(res, 500, 'Failed to create pet');
     }
 };
+
 
 
 const getPets = async (req, res) => {
@@ -35,7 +50,7 @@ const getPets = async (req, res) => {
 
 const updatePet = async (req, res) => {
     try {
-        const { name, species, age, weight } = req.body;
+        const { name, species, age, weight, device } = req.body;
         const pet = await Pet.findOne({ _id: req.params.id, owner: req.user.id });
 
         if (!pet) return fail(res, 404, 'Pet not found');
@@ -44,10 +59,20 @@ const updatePet = async (req, res) => {
         if (age) pet.age = age;
         if (weight) pet.weight = weight;
 
+        if (device) {
+            const foundDevice = await Device.findOne({ _id: device, owner: req.user.id });
+            if (!foundDevice) return fail(res, 403, 'Device not found or not yours');
+
+            const alreadyAssigned = await Pet.findOne({ device, _id: { $ne: pet._id } });
+            if (alreadyAssigned) return fail(res, 409, 'Device already assigned to another pet');
+
+            pet.device = device;
+        }
+
         await pet.save();
         return success(res, pet, 'Pet updated successfully');
     } catch (err) {
-        return fail(res, 500, 'Failed to update pet');
+        return fail(res, 500, err.message,'Failed to update pet');
     }
 };
 const deletePet = async (req, res) => {
