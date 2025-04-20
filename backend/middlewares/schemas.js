@@ -55,6 +55,12 @@ const createReminderSchema = Joi.object({
     syncWithGoogle: Joi.boolean().default(false)
 });
 
+// --- REMINDER LOGS ---
+const createReminderLogSchema = Joi.object({
+    reminder: Joi.string().hex().length(24).required(),
+    status: Joi.string().valid("notified", "completed", "missed").required()
+})
+
 // --- DEVICES ---
 const registerDeviceSchema = Joi.object({
     serialNumber: Joi.string().required(),
@@ -71,5 +77,6 @@ module.exports = {
     registerDeviceSchema,
     updatePetSchema,
     getPetsSchema,
-    getPetSchema
+    getPetSchema,
+    createReminderLogSchema
 };

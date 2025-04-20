@@ -1,6 +1,7 @@
 const ReminderLog = require('../models/ReminderLog');
 const { success, fail, created } = require('../utils/response');
 const Reminder = require('../models/Reminder');
+const ReminderLogService = require("../services/reminderlog.service")
 
 exports.getAllLogs = async (req, res) => {
     try {
@@ -44,3 +45,18 @@ exports.deleteLog = async (req, res) => {
         return fail(res, 500, 'Failed to delete log');
     }
 };
+
+exports.createLog = async(req, res) => {
+    try {
+        const createReminderDtoResponse = await ReminderLogService.createLog(req.body.reminder, req.body.status)
+        return created(res, createReminderDtoResponse)
+    } catch (err) {
+        if (err.message.includes("does not exist")) {
+            return fail(res, 404, err.message)
+        }
+        if (err.message.includes("already exists")) {
+            return fail(res, 409, err.message)
+        }
+        return fail(res, 500, "Failed to submit log")
+    }
+}
