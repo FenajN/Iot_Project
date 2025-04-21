@@ -8,7 +8,7 @@ module.exports = class MqttClientHandler {
     constructor(broker, socket) {
         this.#broker = broker
         this.#socket = socket
-        this.#parser = mqttPacket.parser({ protocolVersion: 5 })
+        this.#parser = mqttPacket.parser()
         this.#parser.on("packet", this.#onPacket.bind(this))
         this.#parser.on("error", this.#onError.bind(this))
         this.#socket.on("data", this.#onData.bind(this))
@@ -25,6 +25,7 @@ module.exports = class MqttClientHandler {
             "unsubscribe": mqttPacketHandler.unsubscribe,
             "publish": mqttPacketHandler.publish,
             "pingreq": mqttPacketHandler.pingreq,
+            "pubrel": mqttPacketHandler.pubrel,
             "disconnect": mqttPacketHandler.disconnect
         }
         const packetHandler = packetCmds[packet.cmd]

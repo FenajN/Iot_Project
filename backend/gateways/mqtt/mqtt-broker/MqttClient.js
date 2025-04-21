@@ -13,7 +13,7 @@ module.exports = class MqttClient {
         const packet = {
             cmd: "publish",
             topic,
-            payload: payload != null ? Buffer.from(JSON.stringify(payload)) : Buffer.alloc(0)            ,
+            payload: payload != null ? Buffer.from(JSON.stringify(payload)) : Buffer.alloc(0),
             qos,
             retain: false,
             dup: false,
@@ -43,8 +43,7 @@ module.exports = class MqttClient {
         const packet = {
             cmd: "publish",
             topic,
-            payload: payload != null ? Buffer.from(JSON.stringify(payload)) : Buffer.alloc(0)            ,
-            qos,
+            payload: payload != null ? Buffer.from(JSON.stringify(payload)) : Buffer.alloc(0),
             retain: false,
             dup: false,
             properties: {
@@ -59,9 +58,9 @@ module.exports = class MqttClient {
     }
     write(topic, payload, qos = 0, messageId) {
         const mqttVersionPacketGenerators = {
-            3: this.#generateV3Packet,
-            4: this.#generateV4Packet,
-            5: this.#generateV5Packet
+            3: this.generateV3Packet.bind(this),
+            4: this.generateV4Packet.bind(this),
+            5: this.generateV5Packet.bind(this),
         }
         try {
             const mqttVersion = this.socket.mqttVersion

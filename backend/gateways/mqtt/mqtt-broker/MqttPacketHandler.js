@@ -34,19 +34,19 @@ module.exports = class MqttPacketHandler {
         const contentType = this.#packet.properties?.contentType
         let parsed
         try {
+            console.log(contentType)
             const payloadStr = Buffer.isBuffer(rawPayload) ? rawPayload.toString() : rawPayload
             if (contentType === "application/json" || (typeof payloadStr === "string" && payloadStr.trim().startsWith("{"))) {
                 parsed = JSON.parse(payloadStr)
             } else if (contentType?.startsWith("text/")) {
                 parsed = payloadStr
             } else {
-                parsed = rawPayload
+                parsed = Buffer.isBuffer(rawPayload) ? rawPayload.toString() : rawPayload
             }
         } catch (err) {
             console.warn("MQTT Broker:", "invalid payload on", this.#topic, "from", this.#socket.clientId)
             return
         }
-        console.log(parsed)
         console.log("MQTT Broker:", "client sent request to topic", this.#topic, "with payload", parsed)
         handler(parsed, this.#socket.clientId)
         const qos = this.#packet.qos
@@ -98,6 +98,17 @@ module.exports = class MqttPacketHandler {
     pingreq() {
         this.#socket.write(mqttPacket.generate({ cmd: "pingresp" }))
     }
+    pubrel() {
+        const messageId = this.#packet.messageId
+        if (!messageId) return
+        this.#socket.write(
+            mqttPacket.generate({
+                cmd: "pubcomp",
+                messageId
+            })
+        )
+        console.log("MQTT Broker:", "PUBREL received, sent PUBCOMP for messageId", messageId)
+    }    
     disconnect() {
         this.#socket.end()
         console.log("MQTT Broker:", "client disconnected with clientId", this.#socket.clientId)

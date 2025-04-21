@@ -9,6 +9,14 @@ module.exports = class MqttBroker {
     this.server.listen(port, () => {
       console.log("MQTT Broker:", "running on port,", port)
     })
+    this.server.on("error", (err) => {
+      if (err.code === "EADDRINUSE") {
+        console.error(`MQTT Broker: port ${port} is already in use.`)
+      } else {
+        console.error("MQTT Broker: server error:", err)
+      }
+      process.exit(1)
+    })
   }
   subscribe(topic, handler) {
     this.topics.set(topic, handler)
