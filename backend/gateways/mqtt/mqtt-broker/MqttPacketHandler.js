@@ -34,7 +34,6 @@ module.exports = class MqttPacketHandler {
         const contentType = this.#packet.properties?.contentType
         let parsed
         try {
-            console.log(contentType)
             const payloadStr = Buffer.isBuffer(rawPayload) ? rawPayload.toString() : rawPayload
             if (contentType === "application/json" || (typeof payloadStr === "string" && payloadStr.trim().startsWith("{"))) {
                 parsed = JSON.parse(payloadStr)

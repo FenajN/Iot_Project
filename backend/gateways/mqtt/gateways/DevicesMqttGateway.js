@@ -12,7 +12,6 @@ module.exports = class DevicesMqttGateway {
     DevicesService.events.on("startBuzzer", this.#startBuzzer.bind(this))
   }
   #setDevices(payload, clientId) {
-    console.log(payload, typeof payload)
     const client = this.#broker.clients.get(clientId)
     if (!client) { return }
     client.socket.devics = payload.devices
