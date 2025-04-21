@@ -9,7 +9,7 @@ module.exports = class MqttClient {
     isSubscribed(topic) {
         return this.subscriptions.some(sub => sub.topic === topic)
     }
-    #generateV3Packet(topic, payload, qos, messageId) {
+    generateV3Packet(topic, payload, qos, messageId) {
         const packet = {
             cmd: "publish",
             topic,
@@ -24,10 +24,10 @@ module.exports = class MqttClient {
         this.socket.write(mqttPacket.generate(packet))
         console.log("MQTT Broker:", "MQTT v3 publish packet written successfully (QoS " + qos + ")")
     }
-    #generateV4Packet(topic, payload, qos, messageId) {
-        this.#generateV3Packet(topic, payload, qos, messageId)
+    generateV4Packet(topic, payload, qos, messageId) {
+        this.generateV3Packet(topic, payload, qos, messageId)
     }
-    #generateV5Packet(topic, payload, qos, messageId) {
+    generateV5Packet(topic, payload, qos, messageId) {
         const chunks = []
         const writable = new Writable({
             write(chunk, encoding, callback) {
@@ -61,7 +61,7 @@ module.exports = class MqttClient {
             3: this.generateV3Packet.bind(this),
             4: this.generateV4Packet.bind(this),
             5: this.generateV5Packet.bind(this),
-        }
+          }          
         try {
             const mqttVersion = this.socket.mqttVersion
             const mqttPacketGenerator = mqttVersionPacketGenerators[mqttVersion]
