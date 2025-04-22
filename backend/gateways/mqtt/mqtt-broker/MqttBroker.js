@@ -6,8 +6,8 @@ module.exports = class MqttBroker {
     this.clients = new Map()
     this.topics = new Map()
     this.server = net.createServer((socket) => new MqttClientHandler(this, socket))
-    this.server.listen(port, () => {
-      console.log("MQTT Broker:", "running on port,", port)
+    this.server.listen(port, '0.0.0.0', () => {
+      console.log("MQTT Broker: running on port", port)
     })
     this.server.on("error", (err) => {
       if (err.code === "EADDRINUSE") {

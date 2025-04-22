@@ -58,7 +58,7 @@ if (config.NODE_ENV !== "test") {
         console.log(`Server running on port ${config.PORT}`);
     });
     WsGatewayFactory.create(server)
-    MqttGatewayFactory.create()
+    MqttGatewayFactory.create(1884)
     recoverMissedNotifications();
 }
 
