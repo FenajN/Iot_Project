@@ -2,6 +2,9 @@ const Reminder = require('../models/Reminder');
 const ReminderLog = require('../models/ReminderLog');
 const Pet = require('../models/Pet');
 const { sendFeedingReminder } = require('./notification.service');
+const EventEmitter = require("events")
+
+const reminderEvents = new EventEmitter()
 
 const createReminder = async (userId, data) => {
     const pet = await Pet.findById(data.pet);
@@ -11,6 +14,7 @@ const createReminder = async (userId, data) => {
     const reminder = await Reminder.create({ ...data, user: userId });
     const petName = pet?.name || 'your pet';
     await sendFeedingReminder(userId, petName);
+    reminderEvents.emit("reminder.created", reminder)
     return reminder;
 };
 
@@ -54,10 +58,12 @@ async function deleteReminder(userId, reminderId) {
         throw new Error('Reminder not found or does not belong to user')
     }
     await reminder.deleteOne()
+    reminderEvents.emit("reminder.created", reminder)
     return reminder
 }
 
 module.exports = {
+    events: reminderEvents,
     createReminder,
     logReminderStatus,
     deleteReminder,
