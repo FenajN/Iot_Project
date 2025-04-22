@@ -1,13 +1,17 @@
 const net = require("net")
 const MqttClientHandler = require("./MqttClientHandler")
+const assert = require("assert")
 
 module.exports = class MqttBroker {
-  constructor(port = 1883) {
+  constructor(port, host) {
+    assert(port !== undefined, "MQTT Broker: port must be defined")
+    assert(host !== undefined, "MQTT Broker: host must be defined")
     this.clients = new Map()
     this.topics = new Map()
     this.server = net.createServer((socket) => new MqttClientHandler(this, socket))
-    this.server.listen(port, '0.0.0.0', () => {
-      console.log("MQTT Broker: running on port", port)
+    this.server.listen(port, host, () => {
+      const address = this.server.address()
+      console.log(`MQTT Broker: running on ${address.address}:${address.port}`)
     })
     this.server.on("error", (err) => {
       if (err.code === "EADDRINUSE") {

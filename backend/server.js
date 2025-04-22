@@ -54,12 +54,21 @@ app.use(errorHandler)
 
 let server;
 if (config.NODE_ENV !== "test") {
-    server = app.listen(config.PORT, () => {
-        console.log(`Server running on port ${config.PORT}`);
-    });
+    server = app.listen(config.HTTP_PORT, config.HTTP_HOST, () => {
+        const address = server.address()
+        console.log(`HTTP Server: running on ${address.address}:${address.port}`)
+    });  
+    server.on("error", (err) => {
+        if (err.code === "EADDRINUSE") {
+            console.error(`HTTP Server: port ${port} is already in use.`)
+          } else {
+            console.error("HTTP Server: errored:", err)
+          }
+          process.exit(1)
+    });  
     WsGatewayFactory.create(server)
-    MqttGatewayFactory.create(1884)
-    recoverMissedNotifications();
+    MqttGatewayFactory.create(config.MQTT_PORT, config.MQTT_HOST)
+    recoverMissedNotifications()
 }
 
 cron.schedule('* * * * *', runScheduledReminders);

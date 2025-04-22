@@ -3,7 +3,10 @@ const dotenv = require("dotenv");
 dotenv.config();
 
 module.exports = {
-    PORT: process.env.PORT || 5000,
+    HTTP_PORT: process.env.HTTP_PORT || 5000,
+    HTTP_HOST: process.env.HTTP_HOST || "127.0.0.1",
+    MQTT_PORT: process.env.MQTT_PORT || 1884,
+    MQTT_HOST: process.env.MQTT_HOST || "127.0.0.1",
     NODE_ENV: process.env.NODE_ENV || "development",
     MONGO_URI: process.env.MONGO_URI,
     SESSION_SECRET: process.env.SESSION_SECRET,
