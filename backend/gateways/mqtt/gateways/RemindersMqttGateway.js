@@ -1,7 +1,7 @@
 const RemindersService = require("../../../services/reminder.service")
 const ClientDeviceMapper  = require("../helpers/ClientDeviceMapper")
 
-module.exports = class DevicesMqttGateway {
+module.exports = class RemindersMqttGateway {
   #broker
   #clientDeviceMapper 
   constructor(broker) {
