@@ -1,19 +1,15 @@
-const DevicesService = require("../../../services/device.service")
-const ClientDeviceMapper  = require("../helpers/ClientDeviceMapper")
+const DevicesService = require("../services/device.service")
+const ClientDeviceMapper  = require("../gateways/mqtt/helpers/ClientDeviceMapper")
 
 module.exports = class DevicesMqttGateway {
   #broker
   #clientDeviceMapper 
   constructor(broker) {
     this.#broker = broker
+    this.#clientDeviceMapper = new ClientDeviceMapper(broker)
     this.#broker.subscribe("devices/button/pressed", this.#buttonPressed.bind(this))
     this.#broker.subscribe("set/devices", this.#setDevices.bind(this))
-    this.#broker.subscribe("test", this.#test.bind(this))
-    this.#clientDeviceMapper = new ClientDeviceMapper(broker)
     DevicesService.events.on("startBuzzer", this.#startBuzzer.bind(this))
-  }
-  #test(payload, clientId) {
-    this.#broker.publish("test/response", clientId, "hello client")
   }
   #setDevices(payload, clientId) {
     const client = this.#broker.clients.get(clientId)

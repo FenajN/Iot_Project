@@ -58,7 +58,7 @@ async function deleteReminder(userId, reminderId) {
         throw new Error('Reminder not found or does not belong to user')
     }
     await reminder.deleteOne()
-    reminderEvents.emit("reminder.created", reminder)
+    reminderEvents.emit("reminder.deleted", reminder)
     return reminder
 }
 

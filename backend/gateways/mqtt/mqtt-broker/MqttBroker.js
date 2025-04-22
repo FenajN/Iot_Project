@@ -37,7 +37,7 @@ module.exports = class MqttBroker {
     } catch (err) {
       const msg = err?.message || ""
       if (msg.includes("socket is destroyed") || msg.includes("destroyed or missing")) {
-        console.warn("MQTT Broker:", "publish failed — socket destroyed for client", clientId)
+        console.warn("MQTT Broker:", "publish failed — socket destroyed or missing for client", clientId)
       } else if (msg.includes("socket.write failed unexpectedly")) {
         console.warn("MQTT Broker:", "publish failed — socket write error for client", clientId, "-", msg)
       } else {
