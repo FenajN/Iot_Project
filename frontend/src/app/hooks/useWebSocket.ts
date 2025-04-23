@@ -12,7 +12,7 @@ export const useWebSocket = (
   useEffect(() => {
     if (!token) {
       return;
-    } // Don't connect without token
+    }
 
     const wsUrl = `ws://localhost:5000/notifications?token=${encodeURIComponent(
       token

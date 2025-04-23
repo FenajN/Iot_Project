@@ -21,18 +21,32 @@ function formatDate(date: string) {
   return `${hours}:${minutes}:${seconds} ${day}/${month}/${year}`;
 }
 
+export interface Pet {
+  _id: string;
+  owner: string;
+  name: string;
+  species: string;
+  age?: number; // optional because "peter" has no age
+  weight: number;
+  createdAt: string;
+  updatedAt: string;
+  __v: number;
+  device?: string; // optional because not all pets have device
+}
+
 export interface Reminder {
   _id: string;
   user: string;
-  userId: string;
-  pet: string;
-  petId: string;
+  pet: Pet;
   time: string;
-  repeat: "daily" | "weekly" | "custom"; // strictly typed
+  repeat: "daily" | "weekly" | "custom";
   customDays: number[];
   isActive: boolean;
   syncWithGoogle: boolean;
-  lastExecutedAt: string;
+  lastExecutedAt?: string; // optional!
+  createdAt: string;
+  updatedAt: string;
+  __v: number;
 }
 
 export default function ReminderListPage() {
@@ -50,7 +64,8 @@ export default function ReminderListPage() {
     const fetchData = async () => {
       try {
         const data = await getReminders();
-        setReminders(data?.data as Reminder[]);
+        console.log(data?.data?.reminders);
+        setReminders(data?.data?.reminders as Reminder[]);
       } catch (err) {
         console.error("Error fetching reminders:", err);
       } finally {
@@ -106,7 +121,7 @@ export default function ReminderListPage() {
                 className="hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer"
               >
                 <td className="px-6 py-4 text-sm text-gray-800 dark:text-gray-200">
-                  {r.pet}
+                  {r.pet.name}
                 </td>
                 <td className="px-6 py-4 text-sm text-gray-800 dark:text-gray-200">
                   {r.time}
