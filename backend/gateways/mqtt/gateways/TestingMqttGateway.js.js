@@ -9,6 +9,6 @@ module.exports = class TestingMqttGateway {
     this.#broker.subscribe("test", this.#test.bind(this))
   }
   #test(payload, clientId) {
-    this.#broker.publish("test/response", clientId, "hello client")
+    this.#broker.publish("test/response", clientId, payload)
   }
 }
