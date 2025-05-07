@@ -52,6 +52,25 @@ async function getReminders(userId, page = 1, limit = 10, fromDate = null) {
     }
 }
 
+async function updateReminder(userId, dto) {
+    const id = dto.params.id
+    const updateData = dto.body
+    const reminder = await Reminder.findOne({ _id: id, user: userId })
+    if (!reminder) {
+        throw new Error("Reminder not found or does not belong to user")
+    }
+    if (updateData.pet) {
+        const pet = await Pet.findById(updateData.pet)
+        if (!pet || pet.owner.toString() !== userId) {
+            throw new Error('You cannot assign this reminder to a pet you do not own')
+        }
+    }
+    Object.assign(reminder, updateData)
+    await reminder.save()
+    reminderEvents.emit("reminder.updated", reminder)
+    return reminder
+}
+
 async function deleteReminder(userId, reminderId) {
     const reminder = await Reminder.findOne({ _id: reminderId, user: userId })
     if (!reminder) {
@@ -65,6 +84,7 @@ async function deleteReminder(userId, reminderId) {
 module.exports = {
     events: reminderEvents,
     createReminder,
+    updateReminder,
     logReminderStatus,
     deleteReminder,
     getReminders

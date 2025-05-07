@@ -26,6 +26,28 @@ const getReminders = async (req, res) => {
     }
 }
 
+async function updateReminder(req, res) {
+    try {
+        const userId = req.user.id
+        const id = req.params.id
+        const updateReminderResponseDto = await reminderService.updateReminder(userId, {
+            params: req.params,
+            body: req.body
+        })
+        return success(res, updateReminderResponseDto);
+    } catch (err) {
+        const isNotFound = err.message.includes("not found")
+        const isUnauthorized = err.message.includes("do not own")
+        if (isNotFound) {
+            return fail(res, 404, err.message)
+        }
+        if (isUnauthorized) {
+            return fail(res, 403, err.message)
+        }
+        return fail(res, 500, err.message)
+    }
+}
+
 async function deleteReminder(req, res) {
     await reminderService.deleteReminder(req.user.id, req.params.id)
     return success(res)
@@ -45,6 +67,7 @@ const getReminderById = async (req, res) => {
 };
 
 module.exports = {
+    updateReminder,
     createReminder,
     getReminders,
     deleteReminder,

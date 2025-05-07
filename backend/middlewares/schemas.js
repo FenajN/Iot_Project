@@ -55,6 +55,27 @@ const createReminderSchema = Joi.object({
     syncWithGoogle: Joi.boolean().default(false)
 });
 
+const objectId = Joi.string().hex().length(24).messages({
+    "string.length": "must be a 24-character hex string",
+    "string.hex": "must be a valid hexadecimal string",
+    "any.required": "is required"
+})
+
+const updateReminderDto = {
+    params: Joi.object({
+        id: objectId.required().label("_id")
+    }),
+    body: Joi.object({
+        pet: objectId.optional().label("pet"),
+        time: Joi.string().regex(/^\d{2}:\d{2}$/).optional(),
+        repeat: Joi.string().valid("daily", "weekly", "custom").optional(),
+        customDays: Joi.array().items(Joi.number().min(0).max(6)).optional(),
+        isActive: Joi.boolean().optional(),
+        syncWithGoogle: Joi.boolean().optional(),
+    }),
+}
+
+
 // --- REMINDER LOGS ---
 const createReminderLogSchema = Joi.object({
     reminder: Joi.string().hex().length(24).required(),
@@ -78,5 +99,6 @@ module.exports = {
     updatePetSchema,
     getPetsSchema,
     getPetSchema,
-    createReminderLogSchema
+    createReminderLogSchema,
+    updateReminderDto
 };
