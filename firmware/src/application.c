@@ -3,9 +3,9 @@
 #define BUZZER_GPIO TWR_GPIO_P17
 #define BUTTON_GPIO TWR_GPIO_BUTTON
 
+char reminderId[64] = "";
 twr_button_t button;
 uint64_t deviceId;
-
 twr_radio_sub_t radio_subs[1];
 
 void pub_string(const char *suffix_topic, const char *value) {
@@ -21,13 +21,24 @@ void set_buzzer_is_buzzing(bool isBuzzing) {
 void button_event_handler(twr_button_t *self, twr_button_event_t event, void *event_param) {
     if (event == TWR_BUTTON_EVENT_CLICK) {
         set_buzzer_is_buzzing(false);
-        pub_string("button", "pressed");
+        if (strlen(reminderId) > 0) {
+            char payload[64];
+            strcpy(payload, reminderId);
+            reminderId[0] = '\0';
+            pub_string("button/press", payload);
+        } else {
+            pub_string("button/press", "");
+        }
     }
 }
 
 void buzzer_remote_event_handler(uint64_t *id, const char *topic, void *value, void *param) {
     const char *buzz_value = (const char *)value;
-    if (strcmp(buzz_value, "buzz") == 0) {
+    if (strlen(reminderId) > 0) { return; }
+    if (strncmp(buzz_value, "buzz:", 5) == 0) {
+        const char *id_start = buzz_value + 5;
+        strncpy(reminderId, id_start, sizeof(reminderId) - 1);
+        reminderId[sizeof(reminderId) - 1] = '\0';
         set_buzzer_is_buzzing(true);
     }
 }
@@ -43,6 +54,7 @@ void radio_event_handler(twr_radio_event_t event, void *event_param) {
         radio_subs[0].callback = buzzer_remote_event_handler;
         radio_subs[0].param = NULL;
         twr_radio_set_subs(radio_subs, 1);
+        pub_string("connect", "");
     }
 }
 
