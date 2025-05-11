@@ -1,4 +1,5 @@
 const mqttPacket = require("mqtt-packet")
+const mqttPattern = require("mqtt-pattern")
 const { Writable } = require("stream")
 
 module.exports = class MqttClient {
@@ -7,7 +8,7 @@ module.exports = class MqttClient {
         this.subscriptions = []
     }
     isSubscribed(topic) {
-        return this.subscriptions.some(sub => sub.topic === topic)
+        return this.subscriptions.some(sub => mqttPattern.matches(sub.topic, topic))
     }
     generateV3Packet(topic, payload, qos, messageId) {
         const packet = {

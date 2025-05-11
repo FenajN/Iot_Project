@@ -28,8 +28,8 @@ module.exports = class MqttPacketHandler {
         console.log("MQTT Broker:", "client connected with clientId", this.#socket.clientId, "with protocol version",  this.#socket.mqttVersion)
     }
     publish() {
-        const handler = this.#broker.topics.get(this.#topic.trim())
-        if (!handler) { return }
+        const handlers = this.#broker.getHandlersByTopic(this.#topic)
+        if (handlers.length === 0) { return }
         const rawPayload = this.#packet.payload
         const contentType = this.#packet.properties?.contentType
         let parsed
@@ -47,20 +47,22 @@ module.exports = class MqttPacketHandler {
             return
         }
         console.log("MQTT Broker:", "client sent request to topic", this.#topic, "with payload", parsed)
-        handler(parsed, this.#socket.clientId)
-        const qos = this.#packet.qos
-        const messageId = this.#packet.messageId
-        if (qos === 1 && messageId) {
-            this.#socket.write(mqttPacket.generate({
-                cmd: "puback",
-                messageId
-            }))
+        const req = {
+            topic: this.#topic,
+            payload: parsed,
+            clientId: this.#socket.clientId,
+            qos: this.#packet.qos,
+            messageId: this.#packet.messageId,
+            properties: this.#packet.properties
         }
-        if (qos === 2 && messageId) {
-            this.#socket.write(mqttPacket.generate({
-                cmd: "pubrec",
-                messageId
-            }))
+        for (const handler of handlers) {
+            handler(req)
+        }
+        if (req.qos === 1 && req.messageId) {
+            this.#socket.write(mqttPacket.generate({ cmd: "puback", messageId: req.messageId }))
+        }
+        if (req.qos === 2 && req.messageId) {
+            this.#socket.write(mqttPacket.generate({ cmd: "pubrec", messageId: req.messageId }))
         }
     }
     subscribe() {
