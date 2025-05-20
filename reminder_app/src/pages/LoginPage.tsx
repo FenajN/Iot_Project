@@ -9,16 +9,22 @@ import {
   Row,
   Col,
   Space,
+  Modal,
+  message,
 } from "antd";
 import { useAuth } from "../contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { LoginPayload } from "../types/User";
+import { useState } from "react";
+import axios from 'axios';
+
 
 const { Title, Link, Text } = Typography;
 
 const LoginPage: React.FC = () => {
   const { login, user } = useAuth();
   const navigate = useNavigate();
+  const [isRegisterModalVisible, setRegisterModalVisible] = useState(false);
 
   const onFinish = async (values: {
     username: string;
@@ -30,12 +36,30 @@ const LoginPage: React.FC = () => {
         username: values.username,
         password: values.password,
       };
-      const userData = await login(payload);
-      navigate("/");
-    } catch (error) {
+
+      const user = await login(payload);
+
+      if (user && user.data) {
+        navigate("/");
+      }
+    } catch (error: any) {
       console.error("Login failed:", error);
+
+      if (error && error.response && error.response.data) {
+        message.error(
+            error?.response?.data?.error || "Invalid username or password",
+            5
+        );
+      } else {
+        message.error("Unexpected error occurred", 5);
+      }
     }
   };
+
+
+
+
+
   // console.log(user);
   // useEffect(() => {
   //   if (user) {
@@ -116,6 +140,30 @@ const LoginPage: React.FC = () => {
             </Button>
           </Form.Item>
         </Form>
+        <Button
+            type="default"
+            block
+            size="large"
+            style={{ marginBottom: 12 }}
+            onClick={() => {
+              window.location.href = "http://localhost:5000/api/auth/google";
+            }}
+        >
+          Login with Google
+        </Button>
+        <Button type="link" block onClick={() => setRegisterModalVisible(true)}>
+          Don’t have an account? Sign up
+        </Button>
+
+        <Modal
+            title="Register"
+            open={isRegisterModalVisible}
+            onCancel={() => setRegisterModalVisible(false)}
+            footer={null}
+        >
+          <RegisterForm onSuccess={() => setRegisterModalVisible(false)} />
+        </Modal>
+
 
         <Space
           direction="vertical"
@@ -130,6 +178,87 @@ const LoginPage: React.FC = () => {
         </Space>
       </Card>
     </div>
+  );
+};
+
+const RegisterForm: React.FC<{ onSuccess: () => void }> = ({ onSuccess }) => {
+  const [form] = Form.useForm();
+  const { login } = useAuth();
+  const navigate = useNavigate();
+
+  const handleRegister = async (values: any) => {
+    try {
+      const { username, email, password } = values;
+
+      await axios.post("http://localhost:5000/api/auth/register", {
+        username,
+        email,
+        password,
+      });
+
+      await login({ username, password });
+
+      message.success("Welcome!");
+      onSuccess();
+      navigate("/");
+    } catch (error: any) {
+      message.error(error.response?.data?.error || "Registration failed");
+    }
+  };
+
+  return (
+      <Form layout="vertical" onFinish={handleRegister} form={form}>
+        <Form.Item name="username" label="Username" rules={[{ required: true }]}>
+          <Input />
+        </Form.Item>
+        <Form.Item
+            name="email"
+            label="Email"
+            rules={[{ required: true, type: "email" }]}
+        >
+          <Input />
+        </Form.Item>
+        <Form.Item
+            name="password"
+            label="Password"
+            rules={[{ required: true, min: 6 }]}
+        >
+          <Input.Password />
+        </Form.Item>
+        <Form.Item
+            name="confirmPassword"
+            label="Confirm Password"
+            dependencies={['password']}
+            rules={[
+              { required: true, message: "Please confirm your password!" },
+              ({ getFieldValue }) => ({
+                validator(_, value) {
+                  if (!value || getFieldValue("password") === value) {
+                    return Promise.resolve();
+                  }
+                  return Promise.reject(new Error("Passwords do not match!"));
+                },
+              }),
+            ]}
+        >
+          <Input.Password />
+        </Form.Item>
+
+        <Form.Item>
+          <Button type="primary" htmlType="submit" block>
+            Register
+          </Button>
+        </Form.Item>
+        <Button
+            type="default"
+            block
+            onClick={() => {
+              window.location.href = "http://localhost:5000/api/auth/google";
+            }}
+        >
+          Sign up with Google
+        </Button>
+      </Form>
   );
 };
 

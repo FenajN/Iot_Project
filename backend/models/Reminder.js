@@ -9,6 +9,7 @@ const ReminderSchema = new mongoose.Schema({
     isActive: { type: Boolean, default: true },
     syncWithGoogle: { type: Boolean, default: false },
     lastExecutedAt: Date,
+    googleCalendarEventId: { type: String },
 }, { timestamps: true });
 
 module.exports = mongoose.model("Reminder", ReminderSchema);

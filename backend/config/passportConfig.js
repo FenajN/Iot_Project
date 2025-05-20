@@ -9,19 +9,65 @@ passport.use(
             clientID: config.GOOGLE_CLIENT_ID,
             clientSecret: config.GOOGLE_CLIENT_SECRET,
             callbackURL: '/api/auth/google/callback',
+            passReqToCallback: true, // <--- важно!
         },
-        async (accessToken, refreshToken, profile, done) => {
+        async (req, accessToken, refreshToken, profile, done) => {
             try {
-                let user = await User.findOne({ googleId: profile.id });
+                let user;
+
+                let linkUserId;
+
+                try {
+                    const state = JSON.parse(req.query.state);
+                    linkUserId = state?.linkTo;
+                } catch (e) {
+                    linkUserId = undefined;
+                }
+
+                if (linkUserId) {
+                    user = await User.findById(linkUserId);
+                    if (!user) return done(null, false);
+
+                    user.googleId = profile.id;
+                    user.googleTokens = {
+                        access_token: accessToken,
+                        refresh_token: refreshToken,
+                    };
+
+                    await user.save();
+                    return done(null, user);
+                }
+
+                user = await User.findOne({ googleId: profile.id });
 
                 if (!user) {
-                    user = new User({
-                        username: profile.displayName,
-                        email: profile.emails[0].value,
-                        googleId: profile.id,
-                    });
-                    await user.save();
+                    user = await User.findOne({ email: profile.emails[0].value });
+
+                    if (user) {
+                        user.googleId = profile.id;
+                        user.googleTokens = {
+                            access_token: accessToken,
+                            refresh_token: refreshToken,
+                        };
+                    } else {
+                        user = new User({
+                            username: profile.displayName,
+                            email: profile.emails[0].value,
+                            googleId: profile.id,
+                            googleTokens: {
+                                access_token: accessToken,
+                                refresh_token: refreshToken,
+                            },
+                        });
+                    }
+                } else {
+                    user.googleTokens = {
+                        access_token: accessToken,
+                        refresh_token: refreshToken || user.googleTokens?.refresh_token,
+                    };
                 }
+
+                await user.save();
                 return done(null, user);
             } catch (err) {
                 return done(err, null);
@@ -29,6 +75,7 @@ passport.use(
         }
     )
 );
+
 
 passport.serializeUser((user, done) => {
     done(null, user.id);

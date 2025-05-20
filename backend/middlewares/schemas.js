@@ -17,6 +17,13 @@ const logoutSchema = Joi.object({}).messages({
     "object.base": "Logout request should not contain any additional data",
 });
 
+const updateUserSchema = Joi.object({
+    username: Joi.string().min(3).max(30).optional(),
+    email: Joi.string().email().optional(),
+    password: Joi.string().min(6).optional(),
+});
+
+
 // --- PETS ---
 const createPetSchema = Joi.object({
     name: Joi.string().min(1).max(50).required(),
@@ -78,5 +85,6 @@ module.exports = {
     updatePetSchema,
     getPetsSchema,
     getPetSchema,
-    createReminderLogSchema
+    createReminderLogSchema,
+    updateUserSchema
 };

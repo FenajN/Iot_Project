@@ -33,35 +33,35 @@ const DeviceFormFields: React.FC = () => {
   const form = Form.useFormInstance();
 
   return (
-    <>
-      <Row gutter={16}>
-        <Col span={24}>
-          <Form.Item
-            name="serialNumber"
-            label="Số serial"
-            rules={[{ required: true, message: "Vui lòng nhập số serial" }]}
-          >
-            <Input placeholder="Số serial thiết bị" />
-          </Form.Item>
-        </Col>
-      </Row>
+      <>
+        <Row gutter={16}>
+          <Col span={24}>
+            <Form.Item
+                name="serialNumber"
+                label="Serial Number"
+                rules={[{ required: true, message: "Please enter serial number" }]}
+            >
+              <Input placeholder="Device serial number" />
+            </Form.Item>
+          </Col>
+        </Row>
 
-      <Row gutter={16}>
-        <Col span={24}>
-          <Form.Item name="isActive" label="Kích hoạt">
-            <Switch />
-          </Form.Item>
-        </Col>
-      </Row>
+        <Row gutter={16}>
+          <Col span={24}>
+            <Form.Item name="isActive" label="Activate" valuePropName="checked">
+              <Switch />
+            </Form.Item>
+          </Col>
+        </Row>
 
-      <Row gutter={16}>
-        <Col span={24}>
-          <Form.Item name="lastSynced" label="Lần đồng bộ cuối">
-            <Input placeholder="Ngày đồng bộ cuối (tuỳ chọn)" />
-          </Form.Item>
-        </Col>
-      </Row>
-    </>
+        <Row gutter={16}>
+          <Col span={24}>
+            <Form.Item name="lastSynced" label="Last sync">
+              <Input placeholder="Last sync date (optional)" />
+            </Form.Item>
+          </Col>
+        </Row>
+      </>
   );
 };
 
@@ -76,11 +76,17 @@ const DevicePage: React.FC = () => {
   const [currentDevice, setCurrentDevice] = useState<Device | null>(null);
   const [form] = Form.useForm();
   const [messageApi, contextHolder] = useMessage();
+  const [pagination, setPagination] = useState({
+    current: 1,
+    pageSize: 10,
+    total: 0,
+  });
 
   useEffect(() => {
-    const filtered = devices.filter((device) =>
-      device.serialNumber.toLowerCase().includes(searchQuery.toLowerCase())
-    );
+    const filtered = devices.filter((device) => {
+      const serial = device?.serialNumber ?? "";
+      return serial.toLowerCase().includes(searchQuery.toLowerCase());
+    });
     setFilteredDevices(filtered);
   }, [searchQuery, devices]);
 
@@ -102,14 +108,21 @@ const DevicePage: React.FC = () => {
     try {
       setSpinning(true);
       const data = await getDevices();
-      console.log(data?.data);
-      setDevices(data?.data);
-      setSpinning(false);
+
+      setDevices(data?.data || []);
+      setFilteredDevices(data?.data || []);
+      setPagination((prev) => ({
+        ...prev,
+        total: data?.data?.length || 0,
+      }));
     } catch (error) {
+      messageApi.error("Error when getting data");
+    } finally {
       setSpinning(false);
-      messageApi.error("Error when get data");
     }
   };
+
+
   console.log(devices);
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -136,13 +149,14 @@ const DevicePage: React.FC = () => {
       centered: true,
       onOk: async () => {
         try {
-          deleteDevice(device._id);
+          await deleteDevice(device._id);
           messageApi.success("Delete device successfully");
           fetchDevices();
         } catch (error) {
           messageApi.error("Device is attached with pet");
         }
       },
+
     });
   };
 
@@ -151,23 +165,20 @@ const DevicePage: React.FC = () => {
 
     try {
       if (currentDevice) {
-        const updated = await updateDevice(currentDevice._id, dataToSave);
-        const updatedDevices = devices.map((device) =>
-          device._id === updated._id ? { ...updated, ...values } : device
-        );
-        setDevices(updatedDevices);
+        await updateDevice(currentDevice._id, dataToSave);
         messageApi.success("Update device successfully");
       } else {
-        const created = await createDevice(dataToSave);
-        setDevices([...devices, created]);
+        await createDevice(dataToSave);
         messageApi.success("Create device successfully!");
       }
+      await fetchDevices();
     } catch (error) {
-      messageApi.error("Error when updating device");
+      messageApi.error("Error when saving device");
     }
 
     setIsModalVisible(false);
   };
+
 
   const handleCancel = () => {
     setIsModalVisible(false);
@@ -179,87 +190,111 @@ const DevicePage: React.FC = () => {
       title: "Status",
       key: "isActive",
       render: (_, record: Device) => (
-        <span>{record?.isActive ? "Active" : "Unactive"}</span>
+          <span>{record?.isActive ? "Active" : "Unactive"}</span>
       ),
     },
     {
       title: "Last Synced",
       key: "lastSynced",
       render: (_, record: Device) => (
-        <span>{dayjs(record.lastSynced).format("DD/MM/YYYY HH:mm")}</span>
+          <span>{dayjs(record.lastSynced).format("DD/MM/YYYY HH:mm")}</span>
       ),
     },
     {
       title: "Action",
       key: "action",
       render: (_, record: Device) => (
-        <div style={{ display: "flex", gap: "4px" }}>
-          <Button type="link" onClick={() => handleEditDevice(record)}>
-            Edit
-          </Button>
-          <Button
-            type="link"
-            danger
-            onClick={() => handleDeleteWithConfirm(record)}
-          >
-            Delete
-          </Button>
-        </div>
+          <div style={{ display: "flex", gap: "4px" }}>
+            <Button type="link" onClick={() => handleEditDevice(record)}>
+              Edit
+            </Button>
+            <Button
+                type="link"
+                danger
+                onClick={() => handleDeleteWithConfirm(record)}
+            >
+              Delete
+            </Button>
+          </div>
       ),
     },
   ];
 
+  const handleTableChange = (newPagination: any) => {
+    setPagination({
+      ...pagination,
+      current: newPagination.current,
+      pageSize: newPagination.pageSize,
+    });
+  };
+
+
+
   return (
-    <PageLayout selectedKey="/devices">
-      {contextHolder}
-      <Spin spinning={spinning} percent="auto" fullscreen />
+      <PageLayout selectedKey="/devices">
+        {contextHolder}
+        <Spin spinning={spinning} percent="auto" fullscreen />
 
-      <div style={{ padding: 12 }}>
-        <div style={{ marginBottom: 16 }}>
-          <Input
-            placeholder="Search device"
-            value={searchQuery}
-            onChange={handleSearchChange}
-            style={{ width: 300 }}
+        <div style={{ padding: 12 }}>
+          <div style={{ marginBottom: 16 }}>
+            <Input
+                placeholder="Search device"
+                value={searchQuery}
+                onChange={handleSearchChange}
+                style={{ width: 300 }}
+            />
+          </div>
+
+          <Table
+              columns={columns}
+              dataSource={filteredDevices}
+              rowKey="_id"
+              pagination={{
+                current: pagination.current,
+                pageSize: pagination.pageSize,
+                total: pagination.total,
+                showSizeChanger: true,
+                showQuickJumper: true,
+              }}
+              onChange={handleTableChange}
+              style={{ marginBottom: 24 }}
           />
+
+
+          <Button
+              type="primary"
+              shape="circle"
+              icon={<PlusOutlined />}
+              size="large"
+              onClick={handleAddDevice}
+              style={{ position: "fixed", bottom: 24, right: 24, zIndex: 1000 }}
+          />
+
+          <Modal
+              title={currentDevice ? "Update" : "Create"}
+              open={isModalVisible}
+              onCancel={handleCancel}
+              footer={null}
+              destroyOnClose
+              forceRender
+          >
+            <Form
+                form={form}
+                layout="vertical"
+                onFinish={handleSaveDevice}
+                initialValues={{ isActive: false }}
+            >
+
+              <DeviceFormFields />
+              <Form.Item>
+                <Button type="primary" htmlType="submit" block>
+                  {currentDevice ? "Update" : "Create"}
+                </Button>
+              </Form.Item>
+            </Form>
+          </Modal>
         </div>
-
-        <Table
-          columns={columns}
-          dataSource={filteredDevices}
-          rowKey="_id"
-          pagination={false}
-          style={{ marginBottom: 24 }}
-        />
-
-        <Button
-          type="primary"
-          shape="circle"
-          icon={<PlusOutlined />}
-          size="large"
-          onClick={handleAddDevice}
-          style={{ position: "fixed", bottom: 24, right: 24, zIndex: 1000 }}
-        />
-
-        <Modal
-          title={currentDevice ? "Update" : "Create"}
-          open={isModalVisible}
-          onCancel={handleCancel}
-          footer={null}
-          destroyOnClose
-          forceRender
-        >
-          <Form form={form} layout="vertical" onFinish={handleSaveDevice}>
-            <DeviceFormFields />
-            <Form.Item>
-              <Button type="primary" htmlType="submit" block>
-                {currentDevice ? "Update" : "Create"}
-              </Button>
-            </Form.Item>
-          </Form>
-        </Modal>
-      </div>
-    </PageLayout>
+      </PageLayout>
   );
 };
 

@@ -3,11 +3,16 @@ export interface Pet {
   owner: string; // ID của User
   name: string;
   species: string;
-  age?: number;
-  ageUnit?: string;
-  weight?: number;
-  weightUnit?: string;
-  device?: string; // ID của Device (hoặc Device nếu populate)
+
+  ageValue?: number;
+  ageUnit?: "day" | "month" | "year";
+
+  weightValue?: number;
+  weightUnit?: "kg" | "gr";
+
+  device?: string;
   createdAt?: string;
   updatedAt?: string;
+  portions?: number;
 }
+
