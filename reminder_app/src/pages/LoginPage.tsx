@@ -32,11 +32,14 @@ const LoginPage: React.FC = () => {
     remember: boolean;
   }) => {
     try {
-      const payload: LoginPayload = {
-        username: values.username,
-        password: values.password,
-      };
+        const isEmail = values.username.includes("@");
 
+        const payload: LoginPayload = {
+            password: values.password,
+            ...(isEmail
+                ? { email: values.username }
+                : { username: values.username }),
+        };
       const user = await login(payload);
 
       if (user && user.data) {
@@ -110,7 +113,7 @@ const LoginPage: React.FC = () => {
             name="username"
             rules={[{ required: true, message: "Username is required!" }]}
           >
-            <Input size="large" placeholder="Enter your username" />
+            <Input size="large" placeholder="Enter your username or email" />
           </Form.Item>
 
           <Form.Item

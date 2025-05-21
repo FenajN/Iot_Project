@@ -13,6 +13,8 @@ export interface User {
 }
 
 export interface LoginPayload {
-  username: string;
+  username?: string;
+  email?: string;
   password: string;
 }
+

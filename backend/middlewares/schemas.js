@@ -8,10 +8,10 @@ const registerUserSchema = Joi.object({
 });
 
 const loginUserSchema = Joi.object({
-    username: Joi.string().min(3).max(30).required(),
-    email: Joi.string().email().required(),
-    password: Joi.string().min(6).required(),
-});
+    username: Joi.string().min(3).max(30),
+    email: Joi.string().email(),
+    password: Joi.string().min(6).required()
+}).or('username', 'email');
 
 const logoutSchema = Joi.object({}).messages({
     "object.base": "Logout request should not contain any additional data",
