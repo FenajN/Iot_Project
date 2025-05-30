@@ -34,10 +34,11 @@ let mockReminders = [
 // Simulate delay
 const delay = (ms) => new Promise((res) => setTimeout(res, ms));
 
-export const getReminders = async () => {
-  const res = await api.get("/reminders");
+export const getReminders = async (params = {}) => {
+  const res = await api.get("/reminders", { params });
   return res.data;
 };
+
 
 export const getReminderById = async (id) => {
   const res = await api.get(`/reminders/${id}`);

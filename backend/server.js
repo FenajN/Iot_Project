@@ -16,7 +16,7 @@ const { runScheduledReminders, recoverMissedNotifications } = require('./service
 const feedingRoutes = require('./routes/feeding.routes');
 const WsGatewayFactory = require("./gateways/ws/WsGatewayFactory")
 const MqttGatewayFactory = require("./gateways/mqtt/MqttGatewayFactory")
-const RemindersSchedulerService = require("./services/reminder.scheduler.service")
+const notificationRoutes = require('./routes/notification.routes');
 
 // init services
 require("./services/device.service")
@@ -29,7 +29,7 @@ connectDB();
 
 app.use(cors({
     origin: config.CLIENT_ORIGIN,
-    methods: ['GET', 'POST', 'PUT', 'DELETE'],
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
     allowedHeaders: ['Content-Type', 'Authorization'],
     credentials: true
 }));
@@ -51,6 +51,7 @@ app.use('/api/reminders', reminderRoutes);
 app.use('/api/devices', deviceRoutes);
 app.use('/api/feeding', feedingRoutes);
 app.use('/api/reminder-logs', reminderLogsRoutes);
+app.use('/api/notifications', notificationRoutes);
 app.use(errorHandler)
 
 let server;
@@ -68,11 +69,11 @@ if (config.NODE_ENV !== "test") {
           process.exit(1)
     });  
     WsGatewayFactory.create(server)
+    console.log("Initializing WebSocket gateways");
     MqttGatewayFactory.create(config.MQTT_PORT, config.MQTT_HOST)
     recoverMissedNotifications()
 }
 
 cron.schedule('* * * * *', runScheduledReminders);
-RemindersSchedulerService.startReminderScheduler()
 
 module.exports = { app, server };

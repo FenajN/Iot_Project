@@ -8,14 +8,21 @@ const registerUserSchema = Joi.object({
 });
 
 const loginUserSchema = Joi.object({
-    username: Joi.string().min(3).max(30).required(),
-    email: Joi.string().email().required(),
-    password: Joi.string().min(6).required(),
-});
+    username: Joi.string().min(3).max(30),
+    email: Joi.string().email(),
+    password: Joi.string().min(6).required()
+}).or('username', 'email');
 
 const logoutSchema = Joi.object({}).messages({
     "object.base": "Logout request should not contain any additional data",
 });
+
+const updateUserSchema = Joi.object({
+    username: Joi.string().min(3).max(30).optional(),
+    email: Joi.string().email().optional(),
+    password: Joi.string().min(6).optional(),
+});
+
 
 // --- PETS ---
 const createPetSchema = Joi.object({
@@ -55,27 +62,6 @@ const createReminderSchema = Joi.object({
     syncWithGoogle: Joi.boolean().default(false)
 });
 
-const objectId = Joi.string().hex().length(24).messages({
-    "string.length": "must be a 24-character hex string",
-    "string.hex": "must be a valid hexadecimal string",
-    "any.required": "is required"
-})
-
-const updateReminderDto = {
-    params: Joi.object({
-        id: objectId.required().label("_id")
-    }),
-    body: Joi.object({
-        pet: objectId.optional().label("pet"),
-        time: Joi.string().regex(/^\d{2}:\d{2}$/).optional(),
-        repeat: Joi.string().valid("daily", "weekly", "custom").optional(),
-        customDays: Joi.array().items(Joi.number().min(0).max(6)).optional(),
-        isActive: Joi.boolean().optional(),
-        syncWithGoogle: Joi.boolean().optional(),
-    }),
-}
-
-
 // --- REMINDER LOGS ---
 const createReminderLogSchema = Joi.object({
     reminder: Joi.string().hex().length(24).required(),
@@ -100,5 +86,5 @@ module.exports = {
     getPetsSchema,
     getPetSchema,
     createReminderLogSchema,
-    updateReminderDto
+    updateUserSchema
 };

@@ -9,13 +9,17 @@ import DevicePage from "./pages/DevicePage";
 import { BrowserRouter as Router } from "react-router-dom";
 import PetPage from "./pages/PetPage";
 import ReminderPage from "./pages/ReminderPage";
+import TokenHandler from "./components/TokenHandler";
+import { NotificationProvider } from "./contexts/NotificationProvider";
 const App: React.FC = () => {
   return (
     <AuthProvider>
+      <NotificationProvider>
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
-          <Route
+            <Route path="/token-handler" element={<TokenHandler />} />
+            <Route
             path="/"
             element={
               <ProtectedRoute
@@ -57,6 +61,7 @@ const App: React.FC = () => {
           />
         </Routes>
       </BrowserRouter>
+      </NotificationProvider>
     </AuthProvider>
   );
 };

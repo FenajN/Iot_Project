@@ -1,4 +1,4 @@
-const NotficiationsWsGateway = require("./gateways/NotificationsWsGateway")
+const NotificationsWsGateway = require("./gateways/NotificationsWsGateway")
 
 module.exports = class WsGatewayFactory {
     static #handleHttpServerUpgrade(httpServer, wsGatewaysMap) {
@@ -16,7 +16,7 @@ module.exports = class WsGatewayFactory {
     }
     static create(httpServer) {
         const wsGatewaysMap = new Map()
-        wsGatewaysMap.set("/notifications", new NotficiationsWsGateway())
+        wsGatewaysMap.set("/notifications", new NotificationsWsGateway())
         this.#handleHttpServerUpgrade(httpServer, wsGatewaysMap)
     }
 }

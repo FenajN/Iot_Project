@@ -1,5 +1,5 @@
 export interface User {
-  _id?: string;
+  id?: string;
   username: string;
   email?: string;
   password?: string;
@@ -13,6 +13,8 @@ export interface User {
 }
 
 export interface LoginPayload {
-  username: string;
+  username?: string;
+  email?: string;
   password: string;
 }
+

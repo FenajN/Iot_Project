@@ -6,6 +6,7 @@ const validationSchemas = require("../middlewares/schemas");
 const passport = require('passport');
 const jwt = require('jsonwebtoken');
 const authMiddleware = require("../middlewares/auth");
+const saveLinkingUser = require("../middlewares/saveLinkingUser");
 
 router.post(
     "/register",
@@ -27,11 +28,50 @@ router.post(
 );
 
 
-router.get('/google', passport.authenticate('google', { scope: ['profile', 'email'] }));
+router.get(
+    '/google',
+    (req, res, next) => {
+        const linkTo = req.query.linkTo;
+        const state = linkTo ? JSON.stringify({ linkTo }) : undefined;
+
+        passport.authenticate('google', {
+            scope: [
+                'profile',
+                'email',
+                'https://www.googleapis.com/auth/calendar.events',
+            ],
+            accessType: 'offline',
+            prompt: 'consent',
+            session: false,
+            state,
+        })(req, res, next);
+    }
+);
+
+
+router.get(
+    '/google/link',
+    saveLinkingUser,
+    passport.authenticate('google', {
+        scope: [
+            'profile',
+            'email',
+            'https://www.googleapis.com/auth/calendar.events',
+        ],
+        accessType: 'offline',
+        prompt: 'consent',
+        session: false,
+    })
+);
+
+
 
 router.get(
     '/google/callback',
-    passport.authenticate('google', { failureRedirect: '/login', session: false }),
+    passport.authenticate('google', {
+        failureRedirect: '/login',
+        session: false
+    }),
     (req, res) => {
         if (!req.user) {
             return res.redirect('http://localhost:3000/login');

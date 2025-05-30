@@ -39,7 +39,7 @@ export const createDevice = async (data) => {
 
 export const updateDevice = async (id, data) => {
   await delay(300);
-  const res = await api.put(`/devices/${id}`, data);
+  const res = await api.patch(`/devices/${id}`, data);
   return res.data;
 };
 

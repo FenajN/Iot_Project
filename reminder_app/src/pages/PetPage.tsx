@@ -11,15 +11,18 @@ import {
   InputNumber,
   Select,
   Spin,
+  Drawer,
 } from "antd";
 import { PlusOutlined } from "@ant-design/icons";
 import PageLayout from "../layouts/PageLayout";
 import { Pet } from "../types/Pet";
 import { Device } from "../types/Device";
-import { createPet, getPets, updatePet } from "../services/petService";
+import { createPet, getPets, updatePet, deletePet as deletePetApi } from "../services/petService";
 import { getDevices } from "../services/deviceService";
 import dayjs from "dayjs";
 import { ColumnsType } from "antd/es/table";
+import { useSearchParams } from "react-router-dom";
+import api from "../lib/axios";
 
 const { confirm } = Modal;
 
@@ -97,6 +100,14 @@ const PetFormFields: React.FC<{ devices: Device[] }> = ({ devices }) => {
           </Form.Item>
         </Col>
       </Row>
+      <Row gutter={16}>
+        <Col span={12}>
+          <Form.Item name="portions" label="Portions">
+            <InputNumber min={0} placeholder="Portions" style={{ width: "100%" }} />
+          </Form.Item>
+        </Col>
+      </Row>
+
       <Row>
         <Col span={12}>
           <Form.Item name="device" label="Device">
@@ -124,15 +135,39 @@ const PetPage: React.FC = () => {
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [currentPet, setCurrentPet] = useState<Pet | null>(null);
   const [messageApi, contextHolder] = message.useMessage();
+  const [selectedPet, setSelectedPet] = useState<Pet | null>(null);
+  const [pagination, setPagination] = useState({
+    current: 1,
+    pageSize: 10,
+  });
+
+
+
 
   useEffect(() => {
     fetchPetsAndDevices();
   }, []);
 
+  const [searchParams] = useSearchParams();
+
+  useEffect(() => {
+    if (pets.length === 0) return;
+
+    const petId = searchParams.get("petId");
+    if (!petId) return;
+
+    const pet = pets.find((p) => p._id === petId);
+    if (pet) {
+      setSelectedPet(pet);
+    }
+  }, [pets, searchParams]);
+
+
   const fetchPetsAndDevices = async () => {
     setSpinning(true);
     try {
       const petRes = await getPets();
+      console.log("Pets received:", petRes?.data?.pets);
       const deviceRes = await getDevices();
       setPets(petRes?.data?.pets || []);
       const usedDeviceIds = new Set(
@@ -144,7 +179,7 @@ const PetPage: React.FC = () => {
       setDevices(availableDevices);
       setFilteredPets(petRes?.data?.pets || []);
     } catch (err) {
-      messageApi.error("Lỗi khi tải dữ liệu");
+      messageApi.error("Error loading data");
     } finally {
       setSpinning(false);
     }
@@ -160,49 +195,95 @@ const PetPage: React.FC = () => {
 
   const handleAddPet = () => {
     setCurrentPet(null);
+    form.resetFields();
     setIsModalVisible(true);
   };
+
 
   const handleEditPet = (pet: Pet) => {
     setCurrentPet(pet);
+    form.setFieldsValue({
+      name: pet.name,
+      species: pet.species,
+      weight: pet.weightValue,
+      weightUnit: pet.weightUnit,
+      age: pet.ageValue,
+      ageUnit: pet.ageUnit,
+      device: pet.device,
+      portions: pet.portions,
+    });
     setIsModalVisible(true);
   };
 
+
   const handleDeletePet = (pet: Pet) => {
     confirm({
-      title: "Xác nhận xoá",
+      title: "Confirm deletion",
       content: pet.name,
-      okText: "Xoá",
+      okText: "Delete",
       okType: "danger",
-      cancelText: "Hủy",
+      cancelText: "Cancel",
       centered: true,
       onOk: async () => {
         try {
-          // await window.petAPI.deletePet(pet._id);
-          messageApi.success("Đã xoá thú cưng");
+          await deletePetApi(pet._id);
+          messageApi.success("Pet deleted");
           fetchPetsAndDevices();
         } catch {
-          messageApi.error("Lỗi khi xoá");
+          messageApi.error("Error while deleting");
         }
       },
     });
   };
 
+  const handleFeedPet = async () => {
+    if (!selectedPet?._id) return;
+
+    try {
+      await api.post("/feeding", { petId: selectedPet._id });
+      messageApi.success("Pet has been fed ✅");
+
+      const petRes = await getPets();
+      const updatedPetList = petRes?.data?.pets || [];
+      setPets(updatedPetList);
+      setFilteredPets(updatedPetList);
+
+      const updated = updatedPetList.find((p: Pet) => p._id === selectedPet._id);
+      if (updated) setSelectedPet(updated);
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || "Feeding failed";
+      messageApi.error(msg);
+    }
+  };
+
+
   const handleSavePet = async (values: any) => {
+    const payload = {
+      name: values.name,
+      species: values.species,
+      ageValue: values.age,
+      ageUnit: values.ageUnit,
+      weightValue: values.weight,
+      weightUnit: values.weightUnit,
+      device: values.device,
+      portions: values.portions ?? 0,
+    };
+
     try {
       if (currentPet) {
-        await updatePet(currentPet._id, values);
+        await updatePet(currentPet._id, payload);
         messageApi.success("Update successfully");
       } else {
-        await createPet(values);
+        await createPet(payload);
         messageApi.success("Created successfully");
       }
       setIsModalVisible(false);
       fetchPetsAndDevices();
     } catch {
-      messageApi.error("Có lỗi xảy ra");
+      messageApi.error("An error occurred.");
     }
   };
+
 
   const columns: ColumnsType<Pet> = [
     {
@@ -217,18 +298,34 @@ const PetPage: React.FC = () => {
     },
     {
       title: "Age",
-      dataIndex: "age",
       key: "age",
+      render: (_: any, pet: Pet): string => {
+        const val = pet.ageValue;
+        const unit = pet.ageUnit ?? "";
+        return val ? `${val} ${unit[0] || ''}` : "-";
+      },
     },
     {
       title: "Weight",
       key: "weight",
-      render: (_, pet: Pet) => (pet.weight ? `${pet.weight} ` : "-"),
+      render: (_: any, pet: Pet): string => {
+        const val = pet.weightValue;
+        const unit = pet.weightUnit ?? "";
+        return val ? `${val} ${unit}` : "-";
+      },
     },
+
+
     {
       title: "Device",
       key: "device",
       render: (_, pet: Pet) => pet.device,
+    },
+    {
+      title: "Portions",
+      key: "portions",
+      dataIndex: "portions",
+      render: (val: number) => (val ?? "-"),
     },
     {
       title: "Created Date",
@@ -265,11 +362,53 @@ const PetPage: React.FC = () => {
         />
 
         <Table
-          columns={columns}
-          dataSource={filteredPets}
-          rowKey="_id"
-          pagination={false}
+            columns={columns}
+            dataSource={filteredPets.slice(
+                (pagination.current - 1) * pagination.pageSize,
+                pagination.current * pagination.pageSize
+            )}
+            rowKey="_id"
+            pagination={{
+              current: pagination.current,
+              pageSize: pagination.pageSize,
+              total: filteredPets.length,
+              showSizeChanger: true,
+              showQuickJumper: true,
+            }}
+            onChange={(newPagination) => {
+              setPagination({
+                current: newPagination.current || 1,
+                pageSize: newPagination.pageSize || 10,
+              });
+            }}
+            onRow={(record) => ({
+              onClick: () => setSelectedPet(record),
+            })}
         />
+
+        <Drawer
+            title="Pet Details"
+            open={!!selectedPet}
+            onClose={() => setSelectedPet(null)}
+            width={400}
+        >
+          {selectedPet && (
+              <div className="space-y-4">
+                <p><strong>Name:</strong> {selectedPet.name}</p>
+                <p><strong>Species:</strong> {selectedPet.species}</p>
+                <p><strong>Age:</strong> {selectedPet.ageValue ?? "-"} {selectedPet.ageUnit?.[0] ?? ""}</p>
+                <p><strong>Weight:</strong> {selectedPet.weightValue ?? "-"} {selectedPet.weightUnit}</p>
+                <p><strong>Device:</strong> {selectedPet.device ?? "No device"}</p>
+                <p><strong>Portions:</strong> {selectedPet.portions ?? "-"}</p>
+                <p><strong>Created At:</strong> {selectedPet.createdAt ? dayjs(selectedPet.createdAt).format("DD/MM/YYYY HH:mm") : "-"}</p>
+                <Button type="primary" onClick={handleFeedPet} block>
+                  Feed now
+                </Button>
+              </div>
+          )}
+        </Drawer>
+
+
 
         <Button
           type="primary"
@@ -290,7 +429,6 @@ const PetPage: React.FC = () => {
           <Form
             form={form}
             layout="vertical"
-            initialValues={currentPet || {}}
             onFinish={handleSavePet}
           >
             <PetFormFields devices={devices} />

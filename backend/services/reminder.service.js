@@ -1,7 +1,9 @@
 const Reminder = require('../models/Reminder');
 const ReminderLog = require('../models/ReminderLog');
 const Pet = require('../models/Pet');
+const User = require('../models/User');
 const { sendFeedingReminder } = require('./notification.service');
+const { addEventToCalendar, deleteCalendarEvent, updateEventInCalendar } = require('./googleCalendar.service');
 const EventEmitter = require("events");
 
 const reminderEvents = new EventEmitter();
@@ -12,7 +14,17 @@ const createReminder = async (userId, data) => {
         throw new Error('You cannot create reminders for a pet you do not own');
     }
 
-    const normalizedTime = new Date(data.time).toISOString(); // full ISO format preserved
+    const timeValue = data.time;
+    let normalizedTime;
+    if (typeof timeValue === 'string' && /^\d{2}:\d{2}$/.test(timeValue)) {
+        normalizedTime = timeValue;
+    } else {
+        const dateObj = new Date(timeValue);
+        if (isNaN(dateObj.getTime())) {
+            throw new Error('Invalid time value');
+        }
+        normalizedTime = dateObj.toISOString();
+    }
 
     const reminder = await Reminder.create({
         ...data,
@@ -20,8 +32,16 @@ const createReminder = async (userId, data) => {
         time: normalizedTime
     });
 
-    const petName = pet?.name || 'your pet';
-    await sendFeedingReminder(userId, petName);
+    if (data.syncWithGoogle) {
+        const user = await User.findById(userId);
+        const eventId = await addEventToCalendar(user, reminder, pet?.name || 'your pet');
+        if (eventId) {
+            reminder.googleCalendarEventId = eventId;
+            await reminder.save();
+        }
+    }
+
+    await sendFeedingReminder(userId, pet?.name || 'your pet');
     reminderEvents.emit("reminder.created", reminder);
     return reminder;
 };
@@ -40,17 +60,20 @@ async function getReminders(userId, page = 1, limit = 10, fromDate = null) {
         user: userId,
         isActive: true
     };
+
     if (fromDate) {
-        const isoString = fromDate.toISOString(); // keep full ISO
-        query.time = { $gte: isoString };
+        const dateObj = new Date(fromDate);
+        if (isNaN(dateObj.getTime())) {
+            throw new Error('Invalid fromDate value');
+        }
+        query.time = { $gte: dateObj.toISOString() };
     }
+
     const [reminders, totalItems] = await Promise.all([
-        Reminder.find(query)
-            .populate("pet")
-            .skip(skip)
-            .limit(limit),
+        Reminder.find(query).populate("pet").skip(skip).limit(limit),
         Reminder.countDocuments(query)
     ]);
+
     return {
         reminders,
         page,
@@ -60,24 +83,57 @@ async function getReminders(userId, page = 1, limit = 10, fromDate = null) {
     };
 }
 
-async function updateReminder(userId, dto) {
-    const id = dto.params.id;
-    const updateData = dto.body;
-    const reminder = await Reminder.findOne({ _id: id, user: userId });
+async function updateReminder(userId, reminderId, updateData) {
+    const reminder = await Reminder.findOne({ _id: reminderId, user: userId }).populate("pet");
     if (!reminder) {
         throw new Error("Reminder not found or does not belong to user");
     }
+
+    const prevSync = reminder.syncWithGoogle;
+    const prevEventId = reminder.googleCalendarEventId;
+
     if (updateData.pet) {
         const pet = await Pet.findById(updateData.pet);
         if (!pet || pet.owner.toString() !== userId) {
             throw new Error('You cannot assign this reminder to a pet you do not own');
         }
     }
+
     if (updateData.time) {
-        updateData.time = new Date(updateData.time).toISOString(); // full ISO preserved
+        const timeValue = updateData.time;
+        if (typeof timeValue === 'string' && /^\d{2}:\d{2}$/.test(timeValue)) {
+            updateData.time = timeValue;
+        } else {
+            const dateObj = new Date(timeValue);
+            if (isNaN(dateObj.getTime())) {
+                throw new Error('Invalid time value');
+            }
+            updateData.time = dateObj.toISOString();
+        }
     }
+
     Object.assign(reminder, updateData);
     await reminder.save();
+
+    const user = await User.findById(userId);
+    const petName = reminder.pet?.name || 'your pet';
+
+    if (updateData.syncWithGoogle) {
+        if (prevEventId) {
+            await updateEventInCalendar(user, prevEventId, reminder, petName);
+        } else {
+            const eventId = await addEventToCalendar(user, reminder, petName);
+            if (eventId) {
+                reminder.googleCalendarEventId = eventId;
+                await reminder.save();
+            }
+        }
+    } else if (!updateData.syncWithGoogle && prevEventId) {
+        await deleteCalendarEvent(user, prevEventId);
+        reminder.googleCalendarEventId = undefined;
+        await reminder.save();
+    }
+
     reminderEvents.emit("reminder.updated", reminder);
     return reminder;
 }
@@ -87,6 +143,12 @@ async function deleteReminder(userId, reminderId) {
     if (!reminder) {
         throw new Error('Reminder not found or does not belong to user');
     }
+
+    if (reminder.googleCalendarEventId) {
+        const user = await User.findById(userId);
+        await deleteCalendarEvent(user, reminder.googleCalendarEventId);
+    }
+
     await reminder.deleteOne();
     reminderEvents.emit("reminder.deleted", reminder);
     return reminder;
@@ -99,22 +161,26 @@ async function isReminderActive(reminderId) {
     if (!reminder || !reminder.isActive) return false;
 
     let start;
-    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?Z)?$/.test(reminder.time)) {
-        start = new Date(reminder.time);
-    } else if (/^\d{2}:\d{2}$/.test(reminder.time)) {
-        const [hours, minutes] = reminder.time.split(':').map(Number);
-        start = new Date(now);
-        start.setHours(hours, minutes, 0, 0);
-    } else {
-        return false;
+    const timeValue = reminder.time;
+
+    if (typeof timeValue === 'string') {
+        if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(timeValue)) {
+            start = new Date(timeValue);
+        } else if (/^\d{2}:\d{2}$/.test(timeValue)) {
+            const [hours, minutes] = timeValue.split(':').map(Number);
+            start = new Date(now);
+            start.setHours(hours, minutes, 0, 0);
+        }
     }
+
+    if (!start || isNaN(start.getTime())) return false;
 
     const end = new Date(start.getTime() + 30 * 60 * 1000);
     if (now < start || now > end) return false;
 
     if (reminder.repeat === "daily") return true;
     if ((reminder.repeat === "weekly" || reminder.repeat === "custom") &&
-        reminder.customDays.includes(currentDay)) return true;
+        reminder.customDays?.includes(currentDay)) return true;
 
     return false;
 }
@@ -132,29 +198,26 @@ async function findFirstActiveReminder(deviceId) {
 
     for (const reminder of reminders) {
         let start;
-        if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?Z)?$/.test(reminder.time)) {
-            start = new Date(reminder.time);
-        } else if (/^\d{2}:\d{2}$/.test(reminder.time)) {
-            const [hours, minutes] = reminder.time.split(':').map(Number);
-            start = new Date(now);
-            start.setHours(hours, minutes, 0, 0);
-        } else {
-            continue;
+        const timeValue = reminder.time;
+
+        if (typeof timeValue === 'string') {
+            if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(timeValue)) {
+                start = new Date(timeValue);
+            } else if (/^\d{2}:\d{2}$/.test(timeValue)) {
+                const [hours, minutes] = timeValue.split(':').map(Number);
+                start = new Date(now);
+                start.setHours(hours, minutes, 0, 0);
+            }
         }
+
+        if (!start || isNaN(start.getTime())) continue;
 
         const end = new Date(start.getTime() + 30 * 60 * 1000);
-        if (now < start || now > end) {
-            continue;
-        }
+        if (now < start || now > end) continue;
 
-        if (reminder.repeat === "daily") {
-            return reminder;
-        }
-
+        if (reminder.repeat === "daily") return reminder;
         if ((reminder.repeat === "weekly" || reminder.repeat === "custom") &&
-            reminder.customDays.includes(currentDay)) {
-            return reminder;
-        }
+            reminder.customDays?.includes(currentDay)) return reminder;
     }
 
     return null;
@@ -162,11 +225,11 @@ async function findFirstActiveReminder(deviceId) {
 
 module.exports = {
     events: reminderEvents,
-    isReminderActive,
-    findFirstActiveReminder,
     createReminder,
     updateReminder,
-    logReminderStatus,
     deleteReminder,
-    getReminders
+    logReminderStatus,
+    getReminders,
+    isReminderActive,
+    findFirstActiveReminder
 };

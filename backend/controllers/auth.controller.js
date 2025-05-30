@@ -58,9 +58,16 @@ exports.registerUser = async (req, res) => {
 
 exports.login = async (req, res) => {
     try {
-        const { username, password } = req.body;
+        const { username, email, password } = req.body;
+        const loginId = username || email;
 
-        const user = await User.findOne({ username });
+        const user = await User.findOne({
+            $or: [
+                { username: loginId },
+                { email: loginId }
+            ]
+        });
+
         if (!user) {
             return res.status(401).json({ error: "Invalid username or password" });
         }

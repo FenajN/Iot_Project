@@ -24,6 +24,8 @@ import {
   updateReminder,
 } from "../services/reminderService";
 import { getPets } from "../services/petService";
+import type { TablePaginationConfig } from "antd/es/table";
+import { useAuth } from "../contexts/AuthContext";
 
 const { confirm } = Modal;
 const { Option } = Select;
@@ -39,14 +41,29 @@ const ReminderPage: React.FC = () => {
   const [messageApi, contextHolder] = message.useMessage();
   const [spinning, setSpinning] = useState(false);
   const repeatValue = Form.useWatch("repeat", form);
-  const fetchData = async () => {
+  const [pagination, setPagination] = useState({
+    current: 1,
+    pageSize: 10,
+    total: 0,
+  });
+  const [googleTokensAvailable, setGoogleTokensAvailable] = useState(false);
+  const [googleAuthModalVisible, setGoogleAuthModalVisible] = useState(false);
+  const { user } = useAuth();
+
+  const fetchData = async (page = 1, pageSize = 10) => {
     try {
       setSpinning(true);
-      const [reminderRes, petRes] = await Promise.all([
-        getReminders(),
-        getPets(),
-      ]);
-      setReminders(reminderRes?.data?.reminders || []);
+      const reminderRes = await getReminders({ page, limit: pageSize });
+      const petRes = await getPets();
+
+      const data = reminderRes?.data;
+
+      setReminders(data?.reminders || []);
+      setPagination({
+        current: data?.page || page,
+        pageSize: data?.limit || pageSize,
+        total: data?.totalItems || 0,
+      });
       setPets(petRes?.data?.pets || []);
     } catch (err) {
       messageApi.error("Error when getting data");
@@ -54,6 +71,7 @@ const ReminderPage: React.FC = () => {
       setSpinning(false);
     }
   };
+
 
   useEffect(() => {
     fetchData();
@@ -83,6 +101,26 @@ const ReminderPage: React.FC = () => {
     }
   }, [isModalVisible, currentReminder, form]);
 
+  useEffect(() => {
+    fetch("http://localhost:5000/api/users/me", {
+      headers: {
+        Authorization: `Bearer ${localStorage.getItem("token")}`,
+      },
+    })
+        .then((res) => res.json())
+        .then((res) => {
+          const tokens = res?.data?.googleTokens;
+          setGoogleTokensAvailable(!!tokens?.access_token);
+          console.log("🎯 googleTokens:", tokens);
+        });
+  }, []);
+
+
+  const handleTableChange = (pagination: TablePaginationConfig) => {
+    fetchData(pagination.current || 1, pagination.pageSize || 10);
+  };
+
+
   const handleAddReminder = () => {
     setCurrentReminder(null);
     setIsModalVisible(true);
@@ -97,16 +135,19 @@ const ReminderPage: React.FC = () => {
     confirm({
       title: "Do you want to delete reminder?",
       content: `Pet: ${
-        typeof reminder.pet === "object" ? reminder.pet.name : reminder.pet
+          reminder.pet && typeof reminder.pet === "object"
+              ? reminder.pet.name
+              : reminder.pet ?? "Unknown"
       }, Time: ${reminder.time}`,
+
       okText: "Delete",
       okType: "danger",
       cancelText: "Cancel",
       onOk: async () => {
         try {
-          deleteReminder(reminder._id);
+          await deleteReminder(reminder._id);
           messageApi.success("Delete reminder successfully");
-          fetchData();
+          fetchData(pagination.current, pagination.pageSize);
         } catch (err) {
           messageApi.error("Error when deleting");
         }
@@ -126,14 +167,19 @@ const ReminderPage: React.FC = () => {
 
     try {
       if (currentReminder) {
-        updateReminder(currentReminder._id, fullData);
+        await updateReminder(currentReminder._id, fullData);
         messageApi.success("Update successfully");
+        setIsModalVisible(false);
+        fetchData(pagination.current, pagination.pageSize);
       } else {
-        createReminder(fullData);
+        const res = await createReminder(fullData);
         messageApi.success("Created successfully");
+        setIsModalVisible(false);
+
+        const newReminder = res?.data || res;
+        setReminders((prev) => [...prev, newReminder]);
       }
-      setIsModalVisible(false);
-      fetchData();
+
     } catch (err) {
       messageApi.error("Error when saving");
     }
@@ -154,62 +200,69 @@ const ReminderPage: React.FC = () => {
         </div>
 
         <Table
-          rowKey="_id"
-          dataSource={filteredReminders}
-          pagination={false}
-          columns={[
-            {
-              title: "Pet",
-              dataIndex: "pet",
-              render: (pet) => (typeof pet === "object" ? pet.name : pet),
-            },
-            {
-              title: "Time",
-              dataIndex: "time",
-              render: (time) => dayjs(time, "HH:mm").format("HH:mm"),
-            },
-            {
-              title: "Repeat",
-              dataIndex: "repeat",
-              render: (val) => {
-                switch (val) {
-                  case "daily":
-                    return "Hàng ngày";
-                  case "weekly":
-                    return "Hàng tuần";
-                  case "custom":
-                    return "Tùy chọn";
-                  default:
-                    return "Không";
-                }
+            rowKey="_id"
+            dataSource={filteredReminders}
+            pagination={{
+              current: pagination.current,
+              pageSize: pagination.pageSize,
+              total: pagination.total,
+              showSizeChanger: true,
+              showQuickJumper: true,
+            }}
+            onChange={handleTableChange}
+            columns={[
+              {
+                title: "Pet",
+                dataIndex: "pet",
+                render: (pet) => {
+                  if (!pet) return "-";
+                  return typeof pet === "object" ? pet.name : pet;
+                },
               },
-            },
-            {
-              title: "Status",
-              dataIndex: "isActive",
-              render: (val) => (val ? "✔️" : "❌"),
-            },
-            {
-              title: "Action",
-              render: (_, record) => (
-                <div style={{ display: "flex", gap: 4 }}>
-                  <Button
-                    type="link"
-                    onClick={() => handleEditReminder(record)}
-                  >
-                    Edit
-                  </Button>
-                  <Button
-                    danger
-                    type="link"
-                    onClick={() => handleDeleteReminder(record)}
-                  >
-                    Delete
-                  </Button>
-                </div>
-              ),
-            },
-          ]}
+              {
+                title: "Time",
+                dataIndex: "time",
+                render: (time) => dayjs(time, "HH:mm").format("HH:mm"),
+              },
+              {
+                title: "Repeat",
+                dataIndex: "repeat",
+                render: (val) => {
+                  switch (val) {
+                    case "daily":
+                      return "Daily";
+                    case "weekly":
+                      return "Weekly";
+                    case "custom":
+                      return "Options";
+                    default:
+                      return "Không";
+                  }
+                },
+              },
+              {
+                title: "Status",
+                dataIndex: "isActive",
+                render: (val) => (val ? "✔️" : "❌"),
+              },
+              {
+                title: "Action",
+                render: (_, record) => (
+                    <div style={{ display: "flex", gap: 4 }}>
+                      <Button type="link" onClick={() => handleEditReminder(record)}>
+                        Edit
+                      </Button>
+                      <Button
+                          danger
+                          type="link"
+                          onClick={() => handleDeleteReminder(record)}
+                      >
+                        Delete
+                      </Button>
+                    </div>
+                ),
+              },
+            ]}
         />
 
         <Button
@@ -220,6 +273,35 @@ const ReminderPage: React.FC = () => {
           onClick={handleAddReminder}
           style={{ position: "fixed", bottom: 24, right: 24 }}
         />
+        <Modal
+            title="Google Synchronization"
+            open={googleAuthModalVisible}
+            onCancel={() => setGoogleAuthModalVisible(false)}
+            footer={[
+              <Button key="cancel" onClick={() => setGoogleAuthModalVisible(false)}>
+                Cancel
+              </Button>,
+              <Button
+                  type="primary"
+                  onClick={() => {
+                    const token = localStorage.getItem("token");
+                    if (!token || !user?.id) {
+                      message.error("You're not logged in");
+                      return;
+                    }
+                    window.location.href = `http://localhost:5000/api/auth/google?linkTo=${user.id}`;
+                  }}
+              >
+                Login via Google
+              </Button>
+
+              ,
+            ]}
+        >
+          <p>
+            To enable sync with Google Calendar, you must sign in with Google.
+          </p>
+        </Modal>
 
         <Modal
           title={currentReminder ? "Update reminder" : "Create reminder"}
@@ -244,12 +326,19 @@ const ReminderPage: React.FC = () => {
             </Form.Item>
 
             <Form.Item
-              name="time"
-              label="Time"
-              rules={[{ required: true, message: "Please choose time" }]}
+                name="time"
+                label="Time"
+                rules={[{ required: true, message: "Please choose time" }]}
             >
-              <TimePicker format="HH:mm" />
+              <TimePicker
+                  format="HH:mm"
+                  allowClear={false}
+                  popupClassName="rounded-md shadow-md"
+                  style={{ width: '100%' }}
+
+              />
             </Form.Item>
+
 
             <Form.Item name="repeat" label="Repeat">
               <Select placeholder="Choose repeat mode">
@@ -269,7 +358,7 @@ const ReminderPage: React.FC = () => {
                     { label: "Wed", value: 3 },
                     { label: "Thurs", value: 4 },
                     { label: "Fri", value: 5 },
-                    { label: "Sar", value: 6 },
+                    { label: "Sat", value: 6 },
                   ]}
                 />
               </Form.Item>
@@ -277,23 +366,35 @@ const ReminderPage: React.FC = () => {
 
             <Form.Item
               name="isActive"
-              label="Kích hoạt"
+              label="Activate"
               valuePropName="checked"
             >
               <Switch />
             </Form.Item>
 
             <Form.Item
-              name="syncWithGoogle"
-              label="Đồng bộ Google"
-              valuePropName="checked"
+                name="syncWithGoogle"
+                label="Google Sync"
+                valuePropName="checked"
             >
-              <Switch />
+              <Switch
+                  onChange={(checked) => {
+                    const access = googleTokensAvailable;
+                    if (checked && !access) {
+                      setGoogleAuthModalVisible(true);
+                      setTimeout(() => {
+                        form.setFieldValue("syncWithGoogle", false);
+                      }, 0);
+                    }
+                  }}
+
+              />
             </Form.Item>
+
 
             <Form.Item>
               <Button type="primary" htmlType="submit" block>
-                {currentReminder ? "Cập nhật" : "Tạo mới"}
+                {currentReminder ? "Update" : "Create new"}
               </Button>
             </Form.Item>
           </Form>
