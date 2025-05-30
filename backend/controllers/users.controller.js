@@ -36,6 +36,9 @@ const updateUser = async (req, res) => {
         await user.save();
         return success(res, user, 'User info updated');
     } catch (err) {
+        if (err.code === 11000 && err.keyPattern?.email) {
+            return fail(res, 400, 'Email is already in use');
+        }
         return fail(res, 500, 'Server error');
     }
 }

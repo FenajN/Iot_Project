@@ -17,6 +17,8 @@ const feedingRoutes = require('./routes/feeding.routes');
 const WsGatewayFactory = require("./gateways/ws/WsGatewayFactory")
 const MqttGatewayFactory = require("./gateways/mqtt/MqttGatewayFactory")
 const notificationRoutes = require('./routes/notification.routes');
+const RemindersSchedulerService = require("./services/reminder.scheduler.service")
+
 
 // init services
 require("./services/device.service")
@@ -75,5 +77,6 @@ if (config.NODE_ENV !== "test") {
 }
 
 cron.schedule('* * * * *', runScheduledReminders);
+RemindersSchedulerService.startReminderScheduler()
 
 module.exports = { app, server };

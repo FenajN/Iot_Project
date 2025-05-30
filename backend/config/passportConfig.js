@@ -9,7 +9,7 @@ passport.use(
             clientID: config.GOOGLE_CLIENT_ID,
             clientSecret: config.GOOGLE_CLIENT_SECRET,
             callbackURL: '/api/auth/google/callback',
-            passReqToCallback: true, // <--- важно!
+            passReqToCallback: true,
         },
         async (req, accessToken, refreshToken, profile, done) => {
             try {

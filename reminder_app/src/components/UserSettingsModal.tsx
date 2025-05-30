@@ -38,9 +38,15 @@ const UserSettingsModal: React.FC<Props> = ({ open, onClose }) => {
             setUser(res.data.data);
             message.success("User updated successfully");
             onClose();
-        } catch (err) {
+        } catch (err: any) {
             console.error(err);
-            message.error("Failed to update user");
+
+            const msg = err.response?.data?.message;
+            if (msg === "Email is already in use") {
+                message.error("Email is already in use by another account.");
+            } else {
+                message.error("Failed to update user.");
+            }
         } finally {
             setLoading(false);
         }

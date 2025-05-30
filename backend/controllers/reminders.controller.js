@@ -27,27 +27,34 @@ const getReminders = async (req, res) => {
     }
 }
 
-async function updateReminder(req, res) {
+const updateReminder = async (req, res) => {
     try {
-        const userId = req.user.id
-        const id = req.params.id
-        const updateReminderResponseDto = await reminderService.updateReminder(userId, {
-            params: req.params,
-            body: req.body
-        })
-        return success(res, updateReminderResponseDto);
+        const userId = req.user.id;
+        const reminderId = req.params.id;
+        const updateData = req.body;
+
+        const updated = await reminderService.updateReminder(userId, reminderId, updateData);
+
+        if (!updated) {
+            return fail(res, 404, "Reminder not found");
+        }
+
+        return success(res, updated, "Reminder updated successfully");
     } catch (err) {
-        const isNotFound = err.message.includes("not found")
-        const isUnauthorized = err.message.includes("do not own")
-        if (isNotFound) {
-            return fail(res, 404, err.message)
+        console.error("Reminder update failed:", err.message);
+
+        if (err.message.includes("not found")) {
+            return fail(res, 404, err.message);
         }
-        if (isUnauthorized) {
-            return fail(res, 403, err.message)
+
+        if (err.message.includes("do not own")) {
+            return fail(res, 403, err.message);
         }
-        return fail(res, 500, err.message)
+
+        return fail(res, 500, "Failed to update reminder");
     }
-}
+};
+
 
 async function deleteReminder(req, res) {
     await reminderService.deleteReminder(req.user.id, req.params.id)
@@ -67,29 +74,10 @@ const getReminderById = async (req, res) => {
     }
 };
 
-const updateReminder = async (req, res) => {
-    try {
-        const { pet, time, repeat, customDays, isActive, syncWithGoogle } = req.body;
-
-        const updated = await reminderService.updateReminder(req.user.id, req.params.id, req.body);
-
-        if (!updated) {
-            return fail(res, 404, "Reminder not found");
-        }
-
-        return success(res, updated, "Reminder updated");
-    } catch (err) {
-        console.error("Reminder update failed:", err.message);
-        return fail(res, 500, "Failed to update reminder");
-    }
-};
-
-
 module.exports = {
     updateReminder,
     createReminder,
     getReminders,
     deleteReminder,
     getReminderById,
-    updateReminder
 };

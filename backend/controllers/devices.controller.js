@@ -9,6 +9,7 @@ const registerDevice = async (req, res) => {
         });
         return created(res, device, 'Device registered');
     } catch (err) {
+        console.error(err)
         return fail(res, 500, 'Failed to register device');
     }
 };

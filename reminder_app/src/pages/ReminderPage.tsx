@@ -156,6 +156,10 @@ const ReminderPage: React.FC = () => {
   };
 
   const handleSaveReminder = async (values: any) => {
+    if (!values.time || !values.time.isValid?.()) {
+      messageApi.error("Invalid or missing time value");
+      return;
+    }
     const fullData: ReminderPayload = {
       pet: values.pet,
       time: values.time.format("HH:mm"),
