@@ -2,7 +2,7 @@ const Reminder = require('../models/Reminder');
 const ReminderLog = require('../models/ReminderLog');
 const Pet = require('../models/Pet');
 const User = require('../models/User');
-const { sendFeedingReminder } = require('./notification.service');
+const NotificationService = require("./notification.service")
 const { addEventToCalendar, deleteCalendarEvent, updateEventInCalendar } = require('./googleCalendar.service');
 const EventEmitter = require("events");
 
@@ -41,7 +41,10 @@ const createReminder = async (userId, data) => {
         }
     }
 
-    await sendFeedingReminder(userId, pet?.name || 'your pet');
+    email, userId, petId, petName
+    const user = await User.findById(userId)
+    if (!user) throw new Error("User not found")
+    await NotificationService.sendFeedingReminder(user.email, userId, pet._id.toString(), pet?.name || "your pet")
     reminderEvents.emit("reminder.created", reminder);
     return reminder;
 };

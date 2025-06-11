@@ -1,17 +1,138 @@
 const EventsEmitter = require("events")
+const DeviceModel = require("../models/Device")
 const ReminderModel = require("../models/Reminder")
+const ReminderService = require("./reminder.service")
+const ReminderLogService = require("./reminderlog.service")
+const TimeUtils = require("../utils/TimeUtils")
 
 module.exports = class DeviceService {
-    static events = new EventsEmitter()
-    static startBuzzer(deviceId) {
-        this.events.emit("startBuzzer", deviceId)
+  static #deviceModel = DeviceModel
+  static events = new EventsEmitter()
+  static #reminderModel = ReminderModel
+  static #reminderService = ReminderService
+  static #reminderLogService = ReminderLogService
+  static {
+    this.#reminderService.events.on("reminder.created", this.#onReminderChanged.bind(this))
+    this.#reminderService.events.on("reminder.updated", this.#onReminderChanged.bind(this))
+    this.#reminderService.events.on("reminder.deleted", this.#onReminderChanged.bind(this))
+    this.#reminderLogService.events.on("reminder-log.created", this.#onReminderLogCreated.bind(this))
+  }
+  static async createDevice(createDeviceDto) {
+    return await this.#deviceModel.create(createDeviceDto)
+  }
+  static async registerDeviceToGateway(serialNumber, gatewayId) {
+    let device = await this.#deviceModel.findOne({ serialNumber: serialNumber })
+    if (!device) {
+      this.createDevice({
+        serialNumber: serialNumber,
+        gatewayId: gatewayId
+      })
     }
-    static async getDeviceByReminderId(reminderId) {
-        const reminder = await ReminderModel.findById(reminderId).populate({
-            path: "pet",
-            populate: { path: "device" }
+    if (device.gatewayId && device.gatewayId !== gatewayId) {
+      throw new Error("Device is already registered to a gateway")
+    }
+    const deviceId = device._id.toString()
+    await this.#deviceModel.findByIdAndUpdate(deviceId, {
+      gatewayId: gatewayId,
+      schedule: await this.createSchedule(deviceId)
+    })
+    this.events.emit("gateway/device/register", device)
+    this.events.emit("device/schedule/new", device)
+  }
+  static async unregisterDeviceFromGateway(serialNumber) {
+    const device = await this.#deviceModel.findOne({ serialNumber: serialNumber })
+    if (!device) { throw new Error("Device not found") }
+    const updatedDevice = await this.#deviceModel.findByIdAndUpdate(device._id, { gatewayId: null}, { new: true })
+    if (device.gatewayId) {
+      this.events.emit("gateway/device/unregister", device)
+    }
+    return updatedDevice
+  }
+  static async updateDevice(deviceId, updateDeviceDto) {
+    const device = await this.#deviceModel.findByIdAndUpdate(deviceId, updateDeviceDto, { new: true })
+    if (updateDeviceDto.schedule && updateDeviceDto.schedule.length > 0 && device.gatewayId) {
+      this.events.emit("device/schedule/new", device)
+    }
+    return device
+  }
+  static async createSchedule(deviceId) {
+    const device = await this.#deviceModel.findById(deviceId)
+    if (!device) throw new Error("Device not found")
+    if (!device.owner) throw new Error("Device has no owner assigned")
+    if (!device.pet) throw new Error("Device has no pet assigned")
+    const now = new Date()
+    const nowUTC = new Date(now.toISOString())
+    const allReminders = await this.#reminderModel.find({
+      user: device.owner,
+      pet: device.pet,
+      isActive: true,
+    })
+    const allEntries = []
+    const maxLookaheadDays = 30
+    for (let dayOffset = 0; dayOffset < maxLookaheadDays; dayOffset++) {
+      const date = new Date(now)
+      date.setDate(date.getDate() + dayOffset)
+      const dayOfWeek = date.getDay()
+      for (const reminder of allReminders) {
+        const matchesDay =
+          reminder.repeat === "daily" ||
+          (reminder.repeat === "weekly" && reminder.customDays.includes(dayOfWeek)) ||
+          (reminder.repeat === "custom" && reminder.customDays.includes(dayOfWeek))
+        if (!matchesDay) continue
+        const startUTC = TimeUtils.fromLocalHHMMToUTCDate(reminder.time, date)
+        const endUTC = new Date(startUTC.getTime() + reminder.durationMin * 60000)
+        const isActive = nowUTC >= startUTC && nowUTC <= endUTC
+        const isUpcoming = nowUTC < startUTC
+        if (!isActive && !isUpcoming) continue
+        allEntries.push({
+          reminderId: reminder._id,
+          executeAt: startUTC,
+          durationMin: reminder.durationMin,
         })
-        if (!reminder?.pet?.device?._id) { return }
-        return reminder.pet.device
+      }
     }
+    allEntries.sort((a, b) => a.executeAt - b.executeAt)
+    return allEntries.slice(0, 5)
+  }
+  static areSchedulesSame(schedule1, schedule2) {
+    return JSON.stringify(schedule1) === JSON.stringify(schedule2)
+  }
+  static async #refreshSchedule(userId, petId) {
+    const device = await this.#deviceModel.findOne({ owner: userId, pet: petId })
+    if (device) {
+      const currentSchedule = device.schedule
+      const schedule = await this.createSchedule(device._id.toString())
+      const schedulesAreSame = this.areSchedulesSame(currentSchedule, schedule)
+      if (!schedulesAreSame) {
+        await this.updateDevice(device._id.toString(), { schedule })
+      }
+    }
+  }
+  static async #onReminderChanged(reminder) {
+    this.#refreshSchedule(reminder.user.toString(), reminder.pet.toString())
+  }
+  static async #onReminderLogCreated(reminderLog) {
+    const reminder = await this.#reminderModel.findById(reminderLog.reminderId)
+    if (reminder) {
+      this.#refreshSchedule(reminder.user.toString(), reminder.pet.toString())
+    }
+  }
+  static async publishReminderLog(publishReminderLogDto) {
+    const device = await this.#deviceModel.findOne({ serialNumber: publishReminderLogDto.serialNumber })
+    const reminder = await this.#reminderModel.findById(publishReminderLogDto.reminderId)
+    if (device && device.owner && device.pet && reminder) {
+      if (reminder.user.toString() !== device.owner.toString()) {
+        throw new Error("reminder.user does not match device.owner")
+      }
+      if (reminder.pet.toString() !== device.pet.toString()) {
+        throw new Error("reminder.pet does not match device.pet")
+      }
+      return await this.#reminderLogService.createReminderLogByExecutedReminder(reminder, { 
+        user: device.owner.toString(),
+        pet: device.pet.toString(),
+        reminderId: reminder._id.toString(),
+        executedAt: publishReminderLogDto.executedAt
+      })
+    }
+  }
 }

@@ -1,6 +1,7 @@
 //TODO: Implement the scheduler service that will run every minute and check for reminders that need to be sent out.
 const Reminder = require('../models/Reminder');
 const Pet = require('../models/Pet');
+const User = require("../models/User")
 const ReminderLog = require('../models/ReminderLog');
 const NotificationService = require('./notification.service');
 const ReminderLogService = require('./reminderlog.service');
@@ -37,12 +38,10 @@ const runScheduledReminders = async () => {
             const pet = await Pet.findById(reminder.pet);
             const petName = pet?.name || 'your pet';
             const petId = pet?._id?.toString();
-
-            await NotificationService.sendFeedingReminder(reminder.user, petName, petId);
-
-
-            await ReminderLogService.createLog(reminder.user, reminder._id.toString(), 'notified');
-
+            const user = await User.findById(reminder.user)
+            if (!user) throw new Error("User not found")
+            await NotificationService.sendFeedingReminder(user.email, reminder.user.toString(), petId, petName);
+            await ReminderLogService.createLogV1(reminder.user, reminder._id.toString(), 'notified');
             await Reminder.findByIdAndUpdate(reminder._id, {
                 lastExecutedAt: now,
             });
@@ -52,7 +51,7 @@ const runScheduledReminders = async () => {
         await checkLowPortions();
         await clearExpiredNotifications();
     } catch (error) {
-        console.error('Scheduler error:', error);
+        //console.error('Scheduler error:', error);
     }
 };
 
@@ -101,8 +100,9 @@ const markMissedReminders = async () => {
             const pet = await Pet.findById(reminder.pet);
             const petName = pet?.name || 'your pet';
             const petId = pet?._id?.toString();
-
-            await NotificationService.sendMissedFeedingWarning(reminder.user, petName, petId);
+            const user = await User.findById(reminder.user)
+            if (!user) throw new Error("User not found")
+            await NotificationService.sendMissedFeedingWarning(user.email, reminder.user.toString(), petId, petName);
         }
 
     }
@@ -135,28 +135,30 @@ const recoverMissedNotifications = async () => {
             });
 
             if (existingLog) {
-                console.log(`Reminder ${reminder._id} already notified`);
+                //console.log(`Reminder ${reminder._id} already notified`);
                 continue;
             }
 
             const pet = await Pet.findById(reminder.pet);
-            console.log("reminder.pet:", reminder.pet);
+            //console.log("reminder.pet:", reminder.pet);
             const petName = pet?.name || 'your pet';
             const petId = pet?._id?.toString();
 
-            console.log(`Sending recovered notification for reminder ${reminder._id} to user ${reminder.user}`);
+            //console.log(`Sending recovered notification for reminder ${reminder._id} to user ${reminder.user}`);
 
-            await NotificationService.sendFeedingReminder(reminder.user, petName, petId);
+            const user = await User.findById(reminder.user)
+            if (!user) throw new Error("User not found")
+            await NotificationService.sendFeedingReminder(user.email, reminder.user.toString(), petId, petName);
 
-            await ReminderLogService.createLog(reminder.user, reminder._id.toString(), 'notified');
+            await ReminderLogService.createLogV1(reminder.user, reminder._id.toString(), 'notified');
 
             await Reminder.findByIdAndUpdate(reminder._id, { lastExecutedAt: now });
         } catch (error) {
-            console.error(`Error processing reminder ${reminder._id}:`, error.message);
+            //console.error(`Error processing reminder ${reminder._id}:`, error.message);
         }
     }
 
-    console.log('Recovered missed reminders after restart');
+    //console.log('Recovered missed reminders after restart');
 };
 
 const clearExpiredNotifications = async () => {
@@ -167,10 +169,10 @@ const clearExpiredNotifications = async () => {
             createdAt: { $lte: threshold },
         });
         if (result.deletedCount > 0) {
-            console.log(`Deleted ${result.deletedCount} expired notifications`);
+            //console.log(`Deleted ${result.deletedCount} expired notifications`);
         }
     } catch (err) {
-        console.error("Failed to delete expired notifications:", err);
+        //console.error("Failed to delete expired notifications:", err);
     }
 };
 
@@ -189,10 +191,13 @@ const checkLowPortions = async () => {
 
         if (alreadyNotified) continue;
 
+        const user = await User.findById(reminder.user)
+        if (!user) throw new Error("User not found")
         await NotificationService.sendLowFoodLevelAlert(
+            user.email,
             pet.owner._id.toString(),
-            pet.name,
-            pet._id.toString()
+            pet._id.toString(),
+            pet.name
         );
     }
 };

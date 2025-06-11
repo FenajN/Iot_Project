@@ -14,11 +14,8 @@ const deviceRoutes = require('./routes/devices.routes');
 const cron = require('node-cron');
 const { runScheduledReminders, recoverMissedNotifications } = require('./services/scheduler.service');
 const feedingRoutes = require('./routes/feeding.routes');
-const WsGatewayFactory = require("./gateways/ws/WsGatewayFactory")
-const MqttGatewayFactory = require("./gateways/mqtt/MqttGatewayFactory")
 const notificationRoutes = require('./routes/notification.routes');
 const RemindersSchedulerService = require("./services/reminder.scheduler.service")
-
 
 // init services
 require("./services/device.service")
@@ -70,11 +67,21 @@ if (config.NODE_ENV !== "test") {
           }
           process.exit(1)
     });  
-    WsGatewayFactory.create(server)
-    console.log("Initializing WebSocket gateways");
-    MqttGatewayFactory.create(config.MQTT_PORT, config.MQTT_HOST)
     recoverMissedNotifications()
 }
+
+// MQTT
+const WebSocketServerSingleton = require("./utils/WebSocketServerSingleton")
+const NotificationWsGateway = require("./gateways/ws/NotificationWsGateway")
+const wss = WebSocketServerSingleton.getInstance()
+wss.registerGateway("/notifications", NotificationWsGateway)
+wss.listen(server)
+
+// MQTT
+const mqtt = require("mqtt")
+const DeviceMqttGateway = require("./gateways/mqtt/DeviceMqttGateway")
+const mqttClient = mqtt.connect(`mqtt://${process.env.MQTT_HOST}:${process.env.MQTT_PORT}`)
+new DeviceMqttGateway(mqttClient)
 
 cron.schedule('* * * * *', runScheduledReminders);
 RemindersSchedulerService.startReminderScheduler()

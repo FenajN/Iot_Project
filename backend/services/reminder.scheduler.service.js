@@ -4,7 +4,7 @@ const RemindersService = require('./reminder.service');
 const reminderEvents = RemindersService.events;
 
 const runScheduler = async () => {
-console.log("scanning...")
+//console.log("scanning...")
   const now = new Date();
   try {
     const reminders = await Reminder.find({ isActive: true });
