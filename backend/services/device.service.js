@@ -61,7 +61,7 @@ module.exports = class DeviceService {
     const device = await this.#deviceModel.findById(deviceId)
     if (!device) throw new Error("Device not found")
     if (!device.owner) throw new Error("Device has no owner assigned")
-    const pet = await this.#petModel.fineOne({ device: deviceId })
+    const pet = await this.#petModel.findOne({ device: deviceId })
     if (!pet) throw new Error("Device has no pet assigned")
     const now = new Date()
     const nowUTC = new Date(now.toISOString())
