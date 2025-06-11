@@ -40,8 +40,6 @@ const createReminder = async (userId, data) => {
             await reminder.save();
         }
     }
-
-    email, userId, petId, petName
     const user = await User.findById(userId)
     if (!user) throw new Error("User not found")
     await NotificationService.sendFeedingReminder(user.email, userId, pet._id.toString(), pet?.name || "your pet")
