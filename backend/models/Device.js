@@ -2,7 +2,6 @@ const mongoose = require("mongoose")
 
 const DeviceSchema = new mongoose.Schema({
     owner: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
-    pet: { type: mongoose.Schema.Types.ObjectId, ref: "Pet", default: null },
     serialNumber: { type: String, required: true, unique: true },
     isActive: { type: Boolean, default: true },
     schedule: [

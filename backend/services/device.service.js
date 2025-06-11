@@ -1,5 +1,6 @@
 const EventsEmitter = require("events")
 const DeviceModel = require("../models/Device")
+const PetModel = require("../models/Pet")
 const ReminderModel = require("../models/Reminder")
 const ReminderService = require("./reminder.service")
 const ReminderLogService = require("./reminderlog.service")
@@ -9,6 +10,7 @@ module.exports = class DeviceService {
   static #deviceModel = DeviceModel
   static events = new EventsEmitter()
   static #reminderModel = ReminderModel
+  static #petModel = PetModel
   static #reminderService = ReminderService
   static #reminderLogService = ReminderLogService
   static {
@@ -59,12 +61,13 @@ module.exports = class DeviceService {
     const device = await this.#deviceModel.findById(deviceId)
     if (!device) throw new Error("Device not found")
     if (!device.owner) throw new Error("Device has no owner assigned")
-    if (!device.pet) throw new Error("Device has no pet assigned")
+    const pet = await this.#petModel.fineOne({ device: deviceId })
+    if (!pet) throw new Error("Device has no pet assigned")
     const now = new Date()
     const nowUTC = new Date(now.toISOString())
     const allReminders = await this.#reminderModel.find({
       user: device.owner,
-      pet: device.pet,
+      pet: pet._id.toString(),
       isActive: true,
     })
     const allEntries = []
@@ -119,17 +122,19 @@ module.exports = class DeviceService {
   }
   static async publishReminderLog(publishReminderLogDto) {
     const device = await this.#deviceModel.findOne({ serialNumber: publishReminderLogDto.serialNumber })
+    const pet = await this.#petModel.findOne({ device: device._id })
+    if (!pet) throw new Error("Device is not associated to a pet")
     const reminder = await this.#reminderModel.findById(publishReminderLogDto.reminderId)
-    if (device && device.owner && device.pet && reminder) {
+    if (device && device.owner && pet && reminder) {
       if (reminder.user.toString() !== device.owner.toString()) {
         throw new Error("reminder.user does not match device.owner")
       }
-      if (reminder.pet.toString() !== device.pet.toString()) {
-        throw new Error("reminder.pet does not match device.pet")
+      if (reminder.pet.toString() !== pet._id.toString()) {
+        throw new Error("reminder.pet does not match pet associated to device")
       }
       return await this.#reminderLogService.createReminderLogByExecutedReminder(reminder, { 
         user: device.owner.toString(),
-        pet: device.pet.toString(),
+        pet: pet._id.toString(),
         reminderId: reminder._id.toString(),
         executedAt: publishReminderLogDto.executedAt
       })
