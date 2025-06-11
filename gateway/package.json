@@ -1,0 +1,22 @@
+{
+  "name": "gateway",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node src/Main.js",
+    "serial-ports/list": "node src/cli/listSerialPortsCli.js",
+    "pairing-mode/start": "node src/cli/usbDonglePairingCli.js",
+    "nodes/list": "node src/cli/listPairedNodesCli.js"
+  },
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "minimist": "^1.2.8",
+    "mqtt": "^5.13.0",
+    "mqtt-pattern": "^2.1.0",
+    "serialport": "^12.0.0",
+    "usb": "^2.15.0"
+  }
+}

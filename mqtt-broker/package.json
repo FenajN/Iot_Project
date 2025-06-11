@@ -1,0 +1,12 @@
+{
+  "name": "mqtt-broker",
+  "version": "1.0.0",
+  "main": "MqttBackendFactory.js",
+  "scripts": {
+    "start": "node src/Main.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": ""
+}
