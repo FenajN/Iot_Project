@@ -1,23 +1,13 @@
 #!/bin/bash
-
-# Validate required environment variables
-if [ -z "$GIT_URL" ]; then
-  echo "GIT_URL is not set. Aborting."
-  exit 1
-fi
-
-if [ -z "$APP_DIR" ]; then
-  echo "APP_DIR is not set. Aborting."
-  exit 1
-fi
-
-if [ -z "$DEST_DIR" ]; then
-  echo "DEST_DIR is not set. Aborting."
-  exit 1
-fi
-
+# Validate required variables
+for var in GIT_SSH_URL APP_DIR DEST_DIR; do
+  if [ -z "${!var}" ]; then
+    echo "$var is not set. Aborting."
+    exit 1
+  fi
+done
 APP_PATH="$DEST_DIR/$APP_DIR"
-
+KEY_PATH="$HOME/secrets/$APP_DIR/git-ssh-key"
 # 1. Install Node.js if not present
 if ! command -v node &> /dev/null; then
   echo "Node.js not found. Installing..."
@@ -26,7 +16,6 @@ if ! command -v node &> /dev/null; then
 else
   echo "Node.js is already installed."
 fi
-
 # 2. Install Mosquitto if not present
 if ! dpkg -l | grep -q mosquitto; then
   echo "Mosquitto not found. Installing..."
@@ -35,25 +24,36 @@ if ! dpkg -l | grep -q mosquitto; then
 else
   echo "Mosquitto is already installed."
 fi
-
-# 3. Sparse clone specific folders
-echo "Cloning only required folders from the repo..."
-
+# 3. Prepare app directory
+echo "Removing existing app directory if it exists..."
 rm -rf "$APP_PATH"
-mkdir -p "$APP_PATH"
-cd "$APP_PATH"
+# 4. Use uploaded SSH key
+if [ ! -f "$KEY_PATH" ]; then
+  echo "SSH key not found at $KEY_PATH"
+  exit 1
+fi
+chmod 600 "$KEY_PATH"
+echo "Using SSH key: $KEY_PATH"
+# 5. Sparse clone specific folders
+echo "Cloning selected folders from the repo..."
+export GIT_SSH_COMMAND="ssh -i $KEY_PATH -o StrictHostKeyChecking=no"
+echo "Git version: $(git --version)"
+echo "Preloading GitHub SSH host key to avoid trust prompt..."
+ssh -i "$KEY_PATH" -o StrictHostKeyChecking=no -T git@github.com || true
+echo "Running: git clone --depth 1 --single-branch --branch main --filter=blob:none --sparse $GIT_SSH_URL $APP_PATH"
+git clone --depth 1 --single-branch --branch main --filter=blob:none --sparse "$GIT_SSH_URL" "$APP_PATH"
 
-git init
-git remote add origin "$GIT_URL"
+if [ -d "$APP_PATH" ]; then
+  echo "$APP_PATH exists after clone. Listing contents..."
+  ls -la "$APP_PATH"
+else
+  echo "$APP_PATH does NOT exist after clone!"
+  exit 1
+fi
+# 6. Sparse-checkout initialization and folder selection
+cd "$APP_PATH"
 git sparse-checkout init --cone
 git sparse-checkout set backend frontend mqtt-broker
-git pull origin main  # Change branch if needed
-
-# 4. Copy to DEST_DIR root
-echo "Copying selected folders to $DEST_DIR"
-rm -rf "$DEST_DIR/backend" "$DEST_DIR/frontend" "$DEST_DIR/mqtt-broker"
-cp -r "$APP_PATH/backend" "$DEST_DIR/"
-cp -r "$APP_PATH/frontend" "$DEST_DIR/"
-cp -r "$APP_PATH/mqtt-broker" "$DEST_DIR/"
-
-echo "Sparse checkout and setup completed."
+echo "Contents of $APP_PATH after sparse-checkout:"
+find . -type f
+echo "Setup completed successfully."

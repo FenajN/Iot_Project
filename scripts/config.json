@@ -3,9 +3,9 @@
     "DEST_DIR": "apps",
     "AWS_INSTANCE": {
         "USER": "ubuntu",
-        "HOST": "3.123.35.136"
+        "HOST": "18.153.207.111"
     },
     "GIT": {
-        "URL": "https://github.com/UnicornUniversity/project-super-awesome-team-1.git"
+        "SSH_URL": "git@github.com:UnicornUniversity/project-super-awesome-team-1.git"
     }
 }
