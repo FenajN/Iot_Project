@@ -1,1 +1,2 @@
-./secret/main-key-pair.pem
+# secrets
+/secret/*
