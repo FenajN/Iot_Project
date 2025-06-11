@@ -1,4 +1,4 @@
-const mongoose = require("mongoose");
+const mongoose = require("mongoose")
 
 const ReminderSchema = new mongoose.Schema({
     user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
@@ -9,7 +9,8 @@ const ReminderSchema = new mongoose.Schema({
     isActive: { type: Boolean, default: true },
     syncWithGoogle: { type: Boolean, default: false },
     lastExecutedAt: Date,
+    durationMin: { type: Number, default: 10 },
     googleCalendarEventId: { type: String },
-}, { timestamps: true });
+}, { timestamps: true })
 
-module.exports = mongoose.model("Reminder", ReminderSchema);
+module.exports = mongoose.model("Reminder", ReminderSchema)
