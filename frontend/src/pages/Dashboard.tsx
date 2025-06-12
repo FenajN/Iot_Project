@@ -4,7 +4,7 @@ import type { ColumnsType } from "antd/es/table";
 import dayjs from "dayjs";
 import { ReminderLog } from "../types/ReminderLog";
 import { fetchReminderLogs, deleteReminderLog } from "../services/reminderLogService";
-import { Modal } from "antd";
+import { Modal, Input, Select, Checkbox } from "antd";
 
 const statusColorMap: Record<"notified" | "completed" | "missed", string> = {
   notified: "blue",
@@ -13,6 +13,9 @@ const statusColorMap: Record<"notified" | "completed" | "missed", string> = {
 };
 
 export default function ReminderLogsDashboard() {
+  const [petFilter, setPetFilter] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<string[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
   const [logs, setLogs] = useState<ReminderLog[]>([]);
   const [selectedLog, setSelectedLog] = useState<ReminderLog | null>(null);
   const [loading, setLoading] = useState(false);
@@ -122,15 +125,59 @@ export default function ReminderLogsDashboard() {
     },
   ];
 
+  const filteredLogs = logs.filter((log) => {
+    const reminder = log.reminder as any;
+    const petName = reminder?.pet?.name?.toLowerCase() || "";
+    const time = reminder?.time?.toLowerCase() || "";
+    const status = log.status?.toLowerCase() || "";
 
+    const matchesPet = !petFilter || petName === petFilter.toLowerCase();
+    const matchesStatus = statusFilter.length === 0 || statusFilter.includes(status);
+    const matchesQuery =
+        petName.includes(searchQuery.toLowerCase()) ||
+        time.includes(searchQuery.toLowerCase()) ||
+        status.includes(searchQuery.toLowerCase());
+
+    return matchesPet && matchesStatus && matchesQuery;
+  });
 
 
   return (
       <div className="p-4">
         <h1 className="text-2xl font-semibold my-4 mx-2">Reminder Pet History</h1>
+        <div className="flex flex-wrap gap-4 mb-4">
+          <Input
+              placeholder="Search pet, time or status"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              style={{width: 250}}
+          />
+
+          <Select
+              placeholder="Filter by pet"
+              allowClear
+              style={{width: 180}}
+              onChange={(value) => setPetFilter(value)}
+              options={Array.from(new Set(logs.map(l => (l.reminder as any)?.pet?.name || "Unknown"))).map(name => ({
+                label: name,
+                value: name,
+              }))
+              }
+          />
+
+          <Checkbox.Group
+              options={[
+                {label: "Notified", value: "notified"},
+                {label: "Completed", value: "completed"},
+                {label: "Missed", value: "missed"},
+              ]}
+              value={statusFilter}
+              onChange={(val) => setStatusFilter(val as string[])}
+          />
+        </div>
         <Table
             columns={columns}
-            dataSource={logs}
+            dataSource={filteredLogs}
             loading={loading}
             rowKey="_id"
             onRow={(record) => ({
@@ -148,7 +195,7 @@ export default function ReminderLogsDashboard() {
               <div className="space-y-4">
                 <p>
                   <>
-                    <strong>Pet:</strong> {(selectedLog.reminder as any)?.pet?.name || "Unknown"}<br />
+                    <strong>Pet:</strong> {(selectedLog.reminder as any)?.pet?.name || "Unknown"}<br/>
                     <strong>Time:</strong> {(selectedLog.reminder as any)?.time || "No time"}
                   </>
                 </p>

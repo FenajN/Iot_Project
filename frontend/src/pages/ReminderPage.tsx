@@ -35,6 +35,8 @@ const ReminderPage: React.FC = () => {
   const [pets, setPets] = useState<Pet[]>([]);
   const [filteredReminders, setFilteredReminders] = useState<Reminder[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedPet, setSelectedPet] = useState<string | null>(null);
+  const [selectedRepeats, setSelectedRepeats] = useState<string[]>([]);
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [currentReminder, setCurrentReminder] = useState<Reminder | null>(null);
   const [form] = Form.useForm();
@@ -78,11 +80,22 @@ const ReminderPage: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    const filtered = reminders?.filter((r) =>
-      (r.time?.toLowerCase() || "").includes(searchQuery.toLowerCase())
-    );
+    const filtered = reminders.filter((r) => {
+      const petName = typeof r.pet === "object" ? r.pet.name : "";
+      const matchesText =
+          (r.time?.toLowerCase() || "").includes(searchQuery.toLowerCase()) ||
+          (r.repeat || "").includes(searchQuery.toLowerCase()) ||
+          petName.toLowerCase().includes(searchQuery.toLowerCase());
+
+      const matchesPet = !selectedPet || (typeof r.pet === "object" ? r.pet._id === selectedPet : r.pet === selectedPet);
+      const matchesRepeat = selectedRepeats.length === 0 || (r.repeat && selectedRepeats.includes(r.repeat));
+
+      return matchesText && matchesPet && matchesRepeat;
+    });
+
     setFilteredReminders(filtered);
-  }, [searchQuery, reminders]);
+  }, [searchQuery, selectedPet, selectedRepeats, reminders]);
+
 
   useEffect(() => {
     if (isModalVisible) {
@@ -193,15 +206,38 @@ const ReminderPage: React.FC = () => {
     <PageLayout selectedKey="/reminders">
       {contextHolder}
       <Spin spinning={spinning} fullscreen />
-      <div style={{ padding: 12 }}>
-        <div style={{ marginBottom: 16 }}>
+      <div style={{padding: 12}}>
+        <div style={{display: "flex", gap: 16, flexWrap: "wrap", marginBottom: 16}}>
           <Input
-            placeholder="Seach pet or time"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            style={{ width: 300 }}
+              placeholder="Search pet, time, repeat"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              style={{width: 250}}
+          />
+          <Select
+              placeholder="Filter by pet"
+              allowClear
+              style={{width: 180}}
+              value={selectedPet}
+              onChange={(value) => setSelectedPet(value)}
+          >
+            {pets.map((pet) => (
+                <Option key={pet._id} value={pet._id}>
+                  {pet.name}
+                </Option>
+            ))}
+          </Select>
+          <Checkbox.Group
+              options={[
+                {label: "Daily", value: "daily"},
+                {label: "Weekly", value: "weekly"},
+                {label: "Custom", value: "custom"},
+              ]}
+              value={selectedRepeats}
+              onChange={(val) => setSelectedRepeats(val as string[])}
           />
         </div>
+
 
         <Table
             rowKey="_id"
@@ -252,7 +288,7 @@ const ReminderPage: React.FC = () => {
               {
                 title: "Action",
                 render: (_, record) => (
-                    <div style={{ display: "flex", gap: 4 }}>
+                    <div style={{display: "flex", gap: 4}}>
                       <Button type="link" onClick={() => handleEditReminder(record)}>
                         Edit
                       </Button>
@@ -270,12 +306,12 @@ const ReminderPage: React.FC = () => {
         />
 
         <Button
-          type="primary"
-          shape="circle"
-          icon={<PlusOutlined />}
-          size="large"
-          onClick={handleAddReminder}
-          style={{ position: "fixed", bottom: 24, right: 24 }}
+            type="primary"
+            shape="circle"
+            icon={<PlusOutlined/>}
+            size="large"
+            onClick={handleAddReminder}
+            style={{position: "fixed", bottom: 24, right: 24}}
         />
         <Modal
             title="Google Synchronization"
@@ -308,23 +344,23 @@ const ReminderPage: React.FC = () => {
         </Modal>
 
         <Modal
-          title={currentReminder ? "Update reminder" : "Create reminder"}
-          open={isModalVisible}
-          onCancel={() => setIsModalVisible(false)}
-          footer={null}
-          destroyOnClose
+            title={currentReminder ? "Update reminder" : "Create reminder"}
+            open={isModalVisible}
+            onCancel={() => setIsModalVisible(false)}
+            footer={null}
+            destroyOnClose
         >
           <Form form={form} layout="vertical" onFinish={handleSaveReminder}>
             <Form.Item
-              name="pet"
-              label="Pet"
-              rules={[{ required: true, message: "Choose pet" }]}
+                name="pet"
+                label="Pet"
+                rules={[{required: true, message: "Choose pet"}]}
             >
               <Select placeholder="Choose pet">
                 {pets?.map((pet) => (
-                  <Option key={pet._id} value={pet._id}>
-                    {pet.name}
-                  </Option>
+                    <Option key={pet._id} value={pet._id}>
+                      {pet.name}
+                    </Option>
                 ))}
               </Select>
             </Form.Item>
@@ -332,13 +368,13 @@ const ReminderPage: React.FC = () => {
             <Form.Item
                 name="time"
                 label="Time"
-                rules={[{ required: true, message: "Please choose time" }]}
+                rules={[{required: true, message: "Please choose time"}]}
             >
               <TimePicker
                   format="HH:mm"
                   allowClear={false}
                   popupClassName="rounded-md shadow-md"
-                  style={{ width: '100%' }}
+                  style={{width: '100%'}}
 
               />
             </Form.Item>
@@ -353,27 +389,27 @@ const ReminderPage: React.FC = () => {
             </Form.Item>
 
             {repeatValue === "custom" && (
-              <Form.Item name="customDays" label="Select days">
-                <Checkbox.Group
-                  options={[
-                    { label: "Sun", value: 0 },
-                    { label: "Mon", value: 1 },
-                    { label: "Tues", value: 2 },
-                    { label: "Wed", value: 3 },
-                    { label: "Thurs", value: 4 },
-                    { label: "Fri", value: 5 },
-                    { label: "Sat", value: 6 },
-                  ]}
-                />
-              </Form.Item>
+                <Form.Item name="customDays" label="Select days">
+                  <Checkbox.Group
+                      options={[
+                        {label: "Sun", value: 0},
+                        {label: "Mon", value: 1},
+                        {label: "Tues", value: 2},
+                        {label: "Wed", value: 3},
+                        {label: "Thurs", value: 4},
+                        {label: "Fri", value: 5},
+                        {label: "Sat", value: 6},
+                      ]}
+                  />
+                </Form.Item>
             )}
 
             <Form.Item
-              name="isActive"
-              label="Activate"
-              valuePropName="checked"
+                name="isActive"
+                label="Activate"
+                valuePropName="checked"
             >
-              <Switch />
+              <Switch/>
             </Form.Item>
 
             <Form.Item
