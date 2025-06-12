@@ -80,7 +80,7 @@ module.exports = class DeviceService {
       isActive: true,
     })
     const allEntries = []
-    const maxLookaheadDays = 30 // works fine for this app
+    const maxLookaheadDays = 30 // works well for this app
     for (let dayOffset = 0; dayOffset < maxLookaheadDays; dayOffset++) {
       const date = new Date(now)
       date.setDate(date.getDate() + dayOffset)
@@ -97,11 +97,15 @@ module.exports = class DeviceService {
         const isUpcoming = nowUTC < startUTC
         if (!isActive && !isUpcoming) continue
 
-        const minsAgo = new Date(startUTC.getTime() - reminder.durationMin * 60000)
-        const existingLog = await this.#reminderLogModel.findOne({
-          reminder: reminder._id,
-          executedAt: { $gte: minsAgo, $lte: endUTC }
-        })
+        let existingLog = null
+        if (isActive) {
+          const minsAgo = new Date(startUTC.getTime() - reminder.durationMin * 60000)
+          existingLog = await this.#reminderLogModel.findOne({
+            reminder: reminder._id,
+            executedAt: { $gte: minsAgo, $lte: endUTC }
+          })
+        }
+        console.log(existingLog)
         if (existingLog && existingLog.status !== "notified") continue
         allEntries.push({
           reminderId: reminder._id,
