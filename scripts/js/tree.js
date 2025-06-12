@@ -10,8 +10,9 @@ const INSTANCE_HOST = config.INSTANCE_HOST
 const INSTANCE_SSH_KEY_PATH = path.resolve(__dirname, "../secrets/instance-ssh-key.pem")
 
 // exec
-console.log("Listing remote directory structure (excluding hidden files):")
+console.log("Listing remote directory structure (excluding hidden files and node_modules):")
 execSync(
-  `ssh -i "${INSTANCE_SSH_KEY_PATH}" ${INSTANCE_USER}@${INSTANCE_HOST} "tree -a -I '.*'"`,
+  `ssh -i "${INSTANCE_SSH_KEY_PATH}" ${INSTANCE_USER}@${INSTANCE_HOST} \
+"tree -a --prune -I '.*|node_modules'"`,
   { stdio: "inherit" }
 )
