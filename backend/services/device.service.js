@@ -100,9 +100,9 @@ module.exports = class DeviceService {
         const minsAgo = new Date(startUTC.getTime() - reminder.durationMin * 60000)
         const existingLog = await this.#reminderLogModel.findOne({
           reminder: reminder._id,
-          createdAt: { $gte: minsAgo, $lte: endUTC }
+          executedAt: { $gte: minsAgo, $lte: endUTC }
         })
-        if (existingLog) continue
+        if (existingLog && existingLog.status !== "notified") continue
         allEntries.push({
           reminderId: reminder._id,
           executeAt: startUTC,

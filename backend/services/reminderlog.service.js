@@ -18,7 +18,7 @@ module.exports = class ReminderLogService {
         const minsAgo = new Date(new Date(executedAtUTCDate).getTime() - reminder.durationMin * 60 * 1000);
         const existingLog = await this.#reminderLogModel.findOne({
             reminder: reminder._id,
-            createdAt: { $gte: minsAgo, $lte: executedAtUTCDate }
+            executedAt: { $gte: minsAgo, $lte: executedAtUTCDate }
         })
         if (existingLog && existingLog.status !== "notified") throw new Error("Reminder log already exists for this reminder")
         let reminderLog = null

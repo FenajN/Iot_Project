@@ -84,4 +84,12 @@ new DeviceMqttGateway(mqttClient)
 
 cron.schedule('* * * * *', runScheduledReminders)
 
+async function test() {
+    const DeviceService = require("./services/device.service")
+    const schedule = await DeviceService.createSchedule("684ad8bdcdb44bd54d488981")
+    console.log(schedule)
+}
+
+test()
+
 module.exports = { app, server };
