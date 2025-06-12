@@ -60,9 +60,9 @@ execSync(
     stdio: ["ignore", "inherit", "inherit"]
   }
 )
-console.log("Listing remote directory structure (excluding hidden files):")
+console.log("Listing remote directory structure (excluding hidden files and node_module directory):")
 execSync(
-  `ssh -i "${INSTANCE_SSH_KEY_PATH}" ${INSTANCE_USER}@${INSTANCE_HOST} "tree -a -I '.*'"`,
+  `ssh -i "${INSTANCE_SSH_KEY_PATH}" ${INSTANCE_USER}@${INSTANCE_HOST} "tree -a --prune -I '.*|node_modules'"`,
   { stdio: "inherit" }
 )
 console.log("Execution completed.")
