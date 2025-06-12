@@ -8,7 +8,7 @@ const ReminderSchema = new mongoose.Schema({
     customDays: [{ type: Number }],
     isActive: { type: Boolean, default: true },
     syncWithGoogle: { type: Boolean, default: false },
-    lastExecutedAt: Date,
+    lastExecutedAt: { type: Date, default: null },
     durationMin: { type: Number, default: 10 },
     googleCalendarEventId: { type: String },
 }, { timestamps: true })

@@ -10,10 +10,10 @@ const reminderEvents = new EventEmitter();
 
 const createReminder = async (userId, data) => {
     const pet = await Pet.findById(data.pet);
+    if (!pet) throw new Error("Pet not found")
     if (!pet || pet.owner.toString() !== userId) {
         throw new Error('You cannot create reminders for a pet you do not own');
     }
-
     const timeValue = data.time;
     let normalizedTime;
     if (typeof timeValue === 'string' && /^\d{2}:\d{2}$/.test(timeValue)) {

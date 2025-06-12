@@ -11,7 +11,7 @@ const DeviceSchema = new mongoose.Schema({
             durationMin: { type: Number, required: true }
         }
     ],
-    gatewayId: { type: String },
+    gatewayId: { type: String, default: "1" }, // patch for demo
     lastSynced: { type: Date, default: Date.now } // inop
 }, { timestamps: true });
 

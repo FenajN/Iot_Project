@@ -53,7 +53,7 @@ const getDeviceById = async (req, res) => {
 const updateDevice = async (req, res) => {
     try {
         const updated = await Device.findOneAndUpdate(
-            { _id: req.params.id, owner: req.user.id },
+            { _id: req.params.id },
             req.body,
             { new: true }
         );
