@@ -35,8 +35,6 @@ module.exports = class ReminderLogService {
         }
         if (!latestReminderExecuteAtUTCDate) {
             return await this.#reminderLogModel.create({
-                user: executedReminderLogDto.user,
-                pet: executedReminderLogDto.pet,
                 reminder: executedReminderLogDto.reminderId,
                 status: "missed",
                 executedAt: executedReminderLogDto.executedAt
@@ -67,19 +65,21 @@ module.exports = class ReminderLogService {
     }
     static async createLogV1(userId, reminderId, status) {
         if (!reminderId || typeof reminderId !== "string" || !mongoose.Types.ObjectId.isValid(reminderId)) {
-            throw new Error(`Invalid reminder ID: "${reminderId}"`)
+            throw new Error(`Invalid reminder ID: "${reminderId}"`);
         }
         if (status !== "notified") {
-            throw new Error(`Only logs with status 'notified' can be created`)
+            throw new Error(`Only logs with status 'notified' can be created`);
         }
-        const reminder = await this.#reminderModel.findById(reminderId)
+
+        const reminder = await this.#reminderModel.findById(reminderId);
         if (!reminder) {
-            throw new Error(`Reminder with ID "${reminderId}" does not exist`)
+            throw new Error(`Reminder with ID "${reminderId}" does not exist`);
         }
         if (reminder.user.toString() !== userId.toString()) {
-            throw new Error(`Reminder with ID "${reminderId}" does not belong to the current user`)
+            throw new Error(`Reminder with ID "${reminderId}" does not belong to the current user`);
         }
-        const todayString = new Date().toISOString().slice(0, 10)
+
+        const todayString = new Date().toISOString().slice(0, 10);
         const existing = await this.#reminderLogModel.findOne({
             reminder: reminderId,
             status: "notified",
@@ -89,17 +89,21 @@ module.exports = class ReminderLogService {
                     { $literal: todayString }
                 ]
             }
-        })
+        });
         if (existing) {
-            console.log("Notified log already exists for today:", existing._id)
-            return existing
+            console.log("Notified log already exists for today:", existing._id);
+            return existing;
         }
+
         return await this.#reminderLogModel.create({
-            reminder: reminderId,
+            reminder: reminder._id,
+            user: reminder.user,
+            pet: reminder.pet,
             status,
             executedAt: new Date()
-        })
+        });
     }
+
     static async updateLogStatus(userId, reminderId, newStatus) {
         if (!["missed", "completed"].includes(newStatus)) {
             throw new Error(`Invalid status: ${newStatus}`)
