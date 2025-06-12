@@ -14,7 +14,7 @@ module.exports = class DeviceService {
   static #reminderService = ReminderService
   static #reminderLogService = ReminderLogService
   static {
-    //this.#reminderService.events.on("reminder.created", this.#onReminderChanged.bind(this))
+    this.#reminderService.events.on("reminder.created", this.#onReminderChanged.bind(this))
     this.#reminderService.events.on("reminder.updated", this.#onReminderChanged.bind(this))
     this.#reminderService.events.on("reminder.deleted", this.#onReminderChanged.bind(this))
     this.#reminderLogService.events.on("reminder-log.created", this.#onReminderLogCreated.bind(this))
@@ -116,19 +116,17 @@ module.exports = class DeviceService {
     }
   }
   static async #onReminderChanged(reminder) {
-     console.log("reminder changed")
     try {
-      this.#refreshSchedule(reminder.user.toString(), reminder.pet.toString())
+      await this.#refreshSchedule(reminder.user.toString(), reminder.pet.toString())
     } catch (err) {
       console.log(err)
     }
   }
   static async #onReminderLogCreated(reminderLog) {
-    console.log("reminder log created")
     const reminder = await this.#reminderModel.findById(reminderLog.reminderId)
     if (reminder) {
       try {
-        this.#refreshSchedule(reminder.user.toString(), reminder.pet.toString())
+        await this.#refreshSchedule(reminder.user.toString(), reminder.pet.toString())
       } catch (err) {
         console.log(err)
       }
