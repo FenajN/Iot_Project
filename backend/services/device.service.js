@@ -6,11 +6,13 @@ const ReminderService = require("./reminder.service")
 const ReminderLogService = require("./reminderlog.service")
 const TimeUtils = require("../utils/TimeUtils")
 const PetService = require("./pet.service")
+const ReminderLogModel = require("../models/ReminderLog")
 
 module.exports = class DeviceService {
   static events = new EventsEmitter()
   static #deviceModel = DeviceModel
   static #reminderModel = ReminderModel
+  static #reminderLogModel = ReminderLogModel
   static #petModel = PetModel
   static #reminderService = ReminderService
   static #reminderLogService = ReminderLogService
@@ -65,9 +67,6 @@ module.exports = class DeviceService {
     return device
   }
   static async createSchedule(deviceId) {
-
-    // TODO : DONT SCHEDULE EXECUTED REMINDERS
-
     const device = await this.#deviceModel.findById(deviceId)
     if (!device) throw new Error("Device not found")
     if (!device.owner) throw new Error("Device has no owner assigned")
@@ -81,7 +80,7 @@ module.exports = class DeviceService {
       isActive: true,
     })
     const allEntries = []
-    const maxLookaheadDays = 30
+    const maxLookaheadDays = 30 // works fine for this app
     for (let dayOffset = 0; dayOffset < maxLookaheadDays; dayOffset++) {
       const date = new Date(now)
       date.setDate(date.getDate() + dayOffset)
@@ -89,7 +88,7 @@ module.exports = class DeviceService {
       for (const reminder of allReminders) {
         const matchesDay =
           reminder.repeat === "daily" ||
-          (reminder.repeat === "weekly" && reminder.customDays.crincludes(dayOfWeek)) ||
+          (reminder.repeat === "weekly" && reminder.customDays.includes(dayOfWeek)) ||
           (reminder.repeat === "custom" && reminder.customDays.includes(dayOfWeek))
         if (!matchesDay) continue
         const startUTC = TimeUtils.fromLocalHHMMToUTCDate(reminder.time, date)
@@ -97,6 +96,13 @@ module.exports = class DeviceService {
         const isActive = nowUTC >= startUTC && nowUTC <= endUTC
         const isUpcoming = nowUTC < startUTC
         if (!isActive && !isUpcoming) continue
+
+        const minsAgo = new Date(startUTC.getTime() - reminder.durationMin * 60000)
+        const existingLog = await this.#reminderLogModel.findOne({
+          reminder: reminder._id,
+          createdAt: { $gte: minsAgo, $lte: endUTC }
+        })
+        if (existingLog) continue
         allEntries.push({
           reminderId: reminder._id,
           executeAt: startUTC,
