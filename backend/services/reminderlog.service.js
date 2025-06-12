@@ -2,7 +2,6 @@ const ReminderModel = require("../models/Reminder")
 const ReminderLogModel = require("../models/ReminderLog")
 const mongoose = require("mongoose")
 const EventEmitter = require("events")
-const TimeUtils = require("../utils/TimeUtils")
 const ReminderUtils = require("../utils/ReminderUtils")
 
 module.exports = class ReminderLogService {
@@ -32,13 +31,14 @@ module.exports = class ReminderLogService {
                     status: "completed",
                     executedAt: executedAtUTCDate
                 })
+                this.events.emit("reminder-log.updated", reminderLog)
             } catch (err) {
                 console.log(err)
             }
         }
         if (!reminderLog) {
             try {
-                await this.#reminderLogModel.updateOne(
+                const updateResult = await this.#reminderLogModel.updateOne(
                 { _id: existingLog._id },
                 {
                     $set: {
@@ -47,7 +47,10 @@ module.exports = class ReminderLogService {
                     }
                 }
              )
-            reminderLog = await this.#reminderLogModel.findById(existingLog._id)
+            if (updateResult.acknowledged) {
+                reminderLog = await this.#reminderLogModel.findById(existingLog._id)
+                this.events.emit("reminder-log.updated", reminderLog)
+            }
             } catch (err) {
                 consle.log(err)
             }
@@ -84,13 +87,15 @@ module.exports = class ReminderLogService {
             return existing;
         }
 
-        return await this.#reminderLogModel.create({
+        const reminderLog = await this.#reminderLogModel.create({
             reminder: reminder._id,
             user: reminder.user,
             pet: reminder.pet,
             status,
             executedAt: new Date()
         });
+        this.events.emit("reminder-log.created", reminderLog)
+        return reminderLog
     }
 
     static async updateLogStatus(userId, reminderId, newStatus) {
@@ -113,7 +118,8 @@ module.exports = class ReminderLogService {
         }
         log.status = newStatus
         log.executedAt = new Date()
-        return await log.save()
+        const savedLog = await log.save()
+        this.events.emit("reminder-log.updated", savedLog)
+        return savedLog
     }
-
 }

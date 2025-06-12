@@ -22,6 +22,7 @@ module.exports = class DeviceService {
     this.#reminderService.events.on("reminder.updated", this.#onReminderChanged.bind(this))
     this.#reminderService.events.on("reminder.deleted", this.#onReminderChanged.bind(this))
     this.#reminderLogService.events.on("reminder-log.created", this.#onReminderLogCreated.bind(this))
+    this.#reminderLogService.events.on("reminder-log.updated", this.#onReminderLogCreated.bind(this))
   }
   static async createDevice(createDeviceDto) {
     return await this.#deviceModel.create(createDeviceDto)
