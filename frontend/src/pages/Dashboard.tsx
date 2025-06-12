@@ -121,6 +121,7 @@ export default function ReminderLogsDashboard() {
   return (
       <div className="p-4">
         <h1 className="text-2xl font-semibold my-4 mx-2">Reminder Pet History</h1>
+        <div className="table-scroll-wrapper">
         <Table
             columns={columns}
             dataSource={logs}
@@ -131,6 +132,7 @@ export default function ReminderLogsDashboard() {
             })}
             className="cursor-pointer"
         />
+        </div>
         <Drawer
             title="Details"
             open={!!selectedLog}
