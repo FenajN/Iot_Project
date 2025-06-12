@@ -244,22 +244,22 @@ const DevicePage: React.FC = () => {
                 style={{ width: 300 }}
             />
           </div>
-
-          <Table
-              columns={columns}
-              dataSource={filteredDevices}
-              rowKey="_id"
-              pagination={{
-                current: pagination.current,
-                pageSize: pagination.pageSize,
-                total: pagination.total,
-                showSizeChanger: true,
-                showQuickJumper: true,
-              }}
-              onChange={handleTableChange}
-              style={{ marginBottom: 24 }}
-          />
-
+          <div className="table-scroll-wrapper">
+            <Table
+                columns={columns}
+                dataSource={filteredDevices}
+                rowKey="_id"
+                pagination={{
+                  current: pagination.current,
+                  pageSize: pagination.pageSize,
+                  total: pagination.total,
+                  showSizeChanger: true,
+                  showQuickJumper: true,
+                }}
+                onChange={handleTableChange}
+                style={{ marginBottom: 24 }}
+            />
+          </div>
 
           <Button
               type="primary"
