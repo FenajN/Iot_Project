@@ -13,9 +13,9 @@ module.exports = class EmailService {
             rejectUnauthorized: false
         }
     })
-    static async sendMail(to, subject, text) {
+    static async sendEmail(to, subject, text) {
         return await this.#transporter.sendMail({
-            from: `"Pet Reminder <${process.env.EMAIL_USERNAME}>`,
+            from: `Pet Reminder`,
             to,
             subject,
             text

@@ -22,7 +22,7 @@ class NotificationService extends EventEmitter {
                  this.events.emit("ws/create-notification/send/failure", err, createNotificationDto, uiOptions)
             }
         }
-        if (emailOptions && emailOptions.email && emailOptions.emailMessage) {
+        if (emailOptions && emailOptions.email && emailOptions.message) {
             try {
                 await this.sendEmail(emailOptions.email, emailOptions.message)
             } catch (err) {
@@ -57,7 +57,7 @@ class NotificationService extends EventEmitter {
             uiOptions: { message: uiMessage}
         })
     }
-    static async sendMissedFeedingWarning(email, userId, petName, petId) {
+    static async sendMissedFeedingWarning(email, userId, petId, petName) {
         let emailMessage = `http://${process.env.HTTP_HOST}:${process.env.HTTP_PORT}`
         emailMessage = `${emailMessage}/pets?petId=${petId}`
         emailMessage = `Feeding for ${petName} was missed! View details: ${emailMessage}`
@@ -72,7 +72,7 @@ class NotificationService extends EventEmitter {
             uiOptions: { message: uiMessage}
         })
     }
-    static async sendLowFoodLevelAlert(email, userId, petName, petId) {
+    static async sendLowFoodLevelAlert(email, userId, petId, petName) {
         let emailMessage = `http://${process.env.HTTP_HOST}:${process.env.HTTP_PORT}`
         emailMessage = `${emailMessage}/pets?petId=${petId}`
         emailMessage = `Food for ${petName} is critically low! View details: ${emailMessage}`

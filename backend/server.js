@@ -86,4 +86,14 @@ new DeviceMqttGateway(mqttClient)
 cron.schedule('* * * * *', runScheduledReminders);
 RemindersSchedulerService.startReminderScheduler()
 
+async function test() {
+    const NotificationService = require("./services/notification.service")
+    await NotificationService.sendEmail("blasterjaxx.ixi@gmail.com", "HA")
+    await NotificationService.sendFeedingReminder("blasterjaxx.ixi@gmail.com", "684a81f9ca32a1f6e3a8a4ae", "684a820eca32a1f6e3a8a4bb", "pete")
+    await NotificationService.sendLowFoodLevelAlert("blasterjaxx.ixi@gmail.com", "684a81f9ca32a1f6e3a8a4ae", "684a820eca32a1f6e3a8a4bb", "pete")
+    await NotificationService.sendMissedFeedingWarning("blasterjaxx.ixi@gmail.com", "684a81f9ca32a1f6e3a8a4ae", "684a820eca32a1f6e3a8a4bb", "pete")
+}
+
+test()
+
 module.exports = { app, server };

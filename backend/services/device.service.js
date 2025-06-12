@@ -28,7 +28,7 @@ module.exports = class DeviceService {
     if (!device.gatewayId) throw new Error("Device has no gateway")
     if (device.gatewayId && device.gatewayId !== gatewayId) throw new Error("Device is registered to a different gateway")
     const deviceId = device._id.toString()
-    let schedule = null
+    let schedule = []
     try {
       schedule = await this.createSchedule(deviceId)
     } catch (err) {}
