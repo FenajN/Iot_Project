@@ -360,32 +360,32 @@ const PetPage: React.FC = () => {
           onChange={handleSearchChange}
           style={{ width: 300, marginBottom: 16 }}
         />
-
-        <Table
-            columns={columns}
-            dataSource={filteredPets.slice(
-                (pagination.current - 1) * pagination.pageSize,
-                pagination.current * pagination.pageSize
-            )}
-            rowKey="_id"
-            pagination={{
-              current: pagination.current,
-              pageSize: pagination.pageSize,
-              total: filteredPets.length,
-              showSizeChanger: true,
-              showQuickJumper: true,
-            }}
-            onChange={(newPagination) => {
-              setPagination({
-                current: newPagination.current || 1,
-                pageSize: newPagination.pageSize || 10,
-              });
-            }}
-            onRow={(record) => ({
-              onClick: () => setSelectedPet(record),
-            })}
-        />
-
+        <div className="table-scroll-wrapper">
+          <Table
+              columns={columns}
+              dataSource={filteredPets.slice(
+                  (pagination.current - 1) * pagination.pageSize,
+                  pagination.current * pagination.pageSize
+              )}
+              rowKey="_id"
+              pagination={{
+                current: pagination.current,
+                pageSize: pagination.pageSize,
+                total: filteredPets.length,
+                showSizeChanger: true,
+                showQuickJumper: true,
+              }}
+              onChange={(newPagination) => {
+                setPagination({
+                  current: newPagination.current || 1,
+                  pageSize: newPagination.pageSize || 10,
+                });
+              }}
+              onRow={(record) => ({
+                onClick: () => setSelectedPet(record),
+              })}
+          />
+        </div>
         <Drawer
             title="Pet Details"
             open={!!selectedPet}
