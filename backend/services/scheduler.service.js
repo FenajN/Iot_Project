@@ -205,4 +205,3 @@ const checkLowPortions = async () => {
 
 
 module.exports = { runScheduledReminders, recoverMissedNotifications };
-

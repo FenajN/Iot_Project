@@ -16,10 +16,10 @@ module.exports = class ReminderLogService {
         const executedAtUTCDate = executedReminderLogDto.executedAt
         const isReminderActiveNow = ReminderUtils.isReminderActiveNow(reminder)
         if (!isReminderActiveNow) throw new Error("Reminder is not active now")
-        const thirtyMinutesAgo = new Date(new Date(executedAtUTCDate).getTime() - 30 * 60 * 1000);
+        const minsAgo = new Date(new Date(executedAtUTCDate).getTime() - reminder.durationMin * 60 * 1000);
         const existingLog = await this.#reminderLogModel.findOne({
             reminder: reminder._id,
-            createdAt: { $gte: thirtyMinutesAgo, $lte: executedAtUTCDate }
+            createdAt: { $gte: minsAgo, $lte: executedAtUTCDate }
         })
         if (existingLog && existingLog.status !== "notified") throw new Error("Reminder log already exists for this reminder")
         let reminderLog = null
