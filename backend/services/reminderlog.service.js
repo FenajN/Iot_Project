@@ -33,7 +33,9 @@ module.exports = class ReminderLogService {
                     status: "completed",
                     executedAt: TimeUtils.fromUTCDateToLocalDate(executedAtUTCDate)
                 })
-            } catch (err) {}
+            } catch (err) {
+                console.log(err)
+            }
         }
         if (!reminderLog) {
             try {
@@ -47,7 +49,9 @@ module.exports = class ReminderLogService {
                 }
              )
             reminderLog = await this.#reminderLogModel.findById(existingLog._id)
-            } catch (err) {}
+            } catch (err) {
+                consle.log(err)
+            }
         }
         return reminderLog
      }
