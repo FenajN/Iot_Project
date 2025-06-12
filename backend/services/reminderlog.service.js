@@ -13,7 +13,6 @@ module.exports = class ReminderLogService {
         return await this.#reminderLogModel.create(reminderLog)
     }
     static async createReminderLogByExecutedReminder(reminder, executedReminderLogDto) {
-        // TODO : GATEWAY CAN SEND DUPLICATE
         const executedAtUTCDate = executedReminderLogDto.executedAt
         const isReminderActiveNow = ReminderUtils.isReminderActiveNow(reminder)
         if (!isReminderActiveNow) throw new Error("Reminder is not active now")
@@ -24,8 +23,6 @@ module.exports = class ReminderLogService {
         })
         if (existingLog && existingLog.status !== "notified") throw new Error("Reminder log already exists for this reminder")
         let reminderLog = null
-        console.log(executedAtUTCDate.getDay())
-        console.log(executedAtUTCDate, TimeUtils.fromUTCDateToLocalDate(executedAtUTCDate))
         if (!existingLog) {
             try {
                 reminderLog = await this.#reminderLogModel.create({

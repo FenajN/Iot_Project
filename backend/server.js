@@ -15,7 +15,6 @@ const cron = require('node-cron');
 const { runScheduledReminders, recoverMissedNotifications } = require('./services/scheduler.service');
 const feedingRoutes = require('./routes/feeding.routes');
 const notificationRoutes = require('./routes/notification.routes');
-const RemindersSchedulerService = require("./services/reminder.scheduler.service")
 
 // init services
 require("./services/device.service")
@@ -83,19 +82,6 @@ const DeviceMqttGateway = require("./gateways/mqtt/DeviceMqttGateway")
 const mqttClient = mqtt.connect(`mqtt://${process.env.MQTT_HOST}:${process.env.MQTT_PORT}`)
 new DeviceMqttGateway(mqttClient)
 
-cron.schedule('* * * * *', runScheduledReminders);
-RemindersSchedulerService.startReminderScheduler()
-
-async function test() {
-    const ReminderLogModel = require("./models/ReminderLog")
-    ReminderLogModel.create({
-        reminder: "684ab177f70e2b0d13540b7d",
-        pet: "684a820eca32a1f6e3a8a4bb",
-        user: "684a81f9ca32a1f6e3a8a4ae",
-        status: "completed"
-    })
-}
-
-test()
+cron.schedule('* * * * *', runScheduledReminders)
 
 module.exports = { app, server };
