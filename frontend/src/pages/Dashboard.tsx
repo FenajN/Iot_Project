@@ -27,17 +27,10 @@ export default function ReminderLogsDashboard() {
             new Date(b.executedAt || 0).getTime() - new Date(a.executedAt || 0).getTime()
         );
 
-
-        const normalized = sorted.map((log) => {
-          const r = typeof log.reminder === "object" ? log.reminder : {};
-          return {
-            ...log,
-            reminder: `${r.pet?.name || "Unknown"} - ${r.time || "No time"}`,
-          };
-        });
+        setLogs(sorted);
+        console.log("logs:", sorted[0]);
 
 
-        setLogs(normalized);
       } catch (err) {
         console.error("Failed to fetch logs:", err);
         message.error("Failed to load reminder logs");
@@ -51,20 +44,33 @@ export default function ReminderLogsDashboard() {
 
   const columns: ColumnsType<ReminderLog> = [
     {
-      title: "Pet / Reminder",
-      dataIndex: "reminder",
-      key: "reminder",
+      title: "Pet",
+      key: "pet",
+      sorter: (a, b) =>
+          ((a.reminder as any)?.pet?.name || "").localeCompare((b.reminder as any)?.pet?.name || ""),
+      render: (_, record) => (record.reminder as any)?.pet?.name || "Unknown",
     },
     {
-      title: "ExecutedAt",
+      title: "Time",
+      key: "time",
+      sorter: (a, b) =>
+          ((a.reminder as any)?.time || "").localeCompare((b.reminder as any)?.time || ""),
+      render: (_, record) => (record.reminder as any)?.time || "No time",
+    },
+    {
+      title: "Executed At",
       dataIndex: "executedAt",
       key: "executedAt",
+      sorter: (a, b) =>
+          new Date(a.executedAt || 0).getTime() -
+          new Date(b.executedAt || 0).getTime(),
       render: (text) =>
           text ? dayjs(text).format("HH:mm - DD/MM/YYYY") : "Not done yet",
     },
     {
       title: "Status",
       key: "status",
+      sorter: (a, b) => a.status.localeCompare(b.status),
       render: (_, record) => (
           <Tag color={statusColorMap[record.status]} className="capitalize">
             {record.status}
@@ -79,7 +85,6 @@ export default function ReminderLogsDashboard() {
           <button
               onClick={(e) => {
                 e.stopPropagation();
-
                 Modal.confirm({
                   title: "Confirm delete",
                   content: "Are you sure you want to delete this log?",
@@ -118,6 +123,8 @@ export default function ReminderLogsDashboard() {
   ];
 
 
+
+
   return (
       <div className="p-4">
         <h1 className="text-2xl font-semibold my-4 mx-2">Reminder Pet History</h1>
@@ -141,7 +148,8 @@ export default function ReminderLogsDashboard() {
               <div className="space-y-4">
                 <p>
                   <>
-                    <strong>Pet / Reminder:</strong> {selectedLog.reminder}
+                    <strong>Pet:</strong> {(selectedLog.reminder as any)?.pet?.name || "Unknown"}<br />
+                    <strong>Time:</strong> {(selectedLog.reminder as any)?.time || "No time"}
                   </>
                 </p>
 
