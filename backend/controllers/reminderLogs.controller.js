@@ -5,21 +5,64 @@ const ReminderLogService = require("../services/reminderlog.service")
 
 exports.getAllLogs = async (req, res) => {
     try {
-        const userReminders = await Reminder.find({ user: req.user.id }).select('_id');
-
+         const userId = req.user.id;
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 10;
+        const skip = (page - 1) * limit;
+        const { pet, fromDate } = req.query;
+        const userReminders = await Reminder.find({ user: userId }).select('_id pet');
         if (!userReminders.length) {
             return success(res, [], 'No logs found');
         }
-
         const reminderIds = userReminders.map(r => r._id);
+        const query = { reminder: { $in: reminderIds } };
+        if (fromDate) {
+            const from = new Date(fromDate);
+            if (!isNaN(from.getTime())) {
+                query.$or = [
+                    { updatedAt: { $gte: from } },
+                    { updatedAt: { $exists: false }, createdAt: { $gte: from } }
+                ];
+            }
+        }
+        if (pet) {
+            const matchingReminderIds = userReminders
+                .filter(r => String(r.pet) === pet)
+                .map(r => r._id);
 
+            query.reminder = { $in: matchingReminderIds };
+        }
+        const total = await ReminderLog.countDocuments(query);
+        const logs = await ReminderLog.find(query)
+            .sort({ executedAt: -1 })
+            .skip(skip)
+            .limit(limit)
+            .populate({
+                path: 'reminder',
+                populate: { path: 'pet' }
+            });
+        return success(res, {
+            data: logs,
+            pagination: {
+                total,
+                page,
+                limit,
+                pages: Math.ceil(total / limit),
+            },
+        }, 'Logs loaded');
+        /*
+        const userReminders = await Reminder.find({ user: req.user.id }).select('_id');
+        if (!userReminders.length) {
+            return success(res, [], 'No logs found');
+        }
+        const reminderIds = userReminders.map(r => r._id);
         const logs = await ReminderLog.find({ reminder: { $in: reminderIds } })
             .populate({
                 path: 'reminder',
                 populate: { path: 'pet' }
             });
-
         return success(res, logs, 'Logs loaded');
+        */
     } catch (err) {
         console.error("Failed to load logs:", err.message);
         return fail(res, 500, err.message);

@@ -86,4 +86,16 @@ new DeviceMqttGateway(mqttClient)
 cron.schedule('* * * * *', runScheduledReminders);
 RemindersSchedulerService.startReminderScheduler()
 
+async function test() {
+    const ReminderLogModel = require("./models/ReminderLog")
+    ReminderLogModel.create({
+        reminder: "684ab177f70e2b0d13540b7d",
+        pet: "684a820eca32a1f6e3a8a4bb",
+        user: "684a81f9ca32a1f6e3a8a4ae",
+        status: "completed"
+    })
+}
+
+test()
+
 module.exports = { app, server };
