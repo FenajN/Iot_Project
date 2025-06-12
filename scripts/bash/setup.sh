@@ -88,4 +88,17 @@ else
   git sparse-checkout set backend frontend mqtt-broker
 fi
 
+# install node dependencies
+echo "Installing Node.js dependencies for all apps ..."
+for dir in backend frontend mqtt-broker; do
+  TARGET="$APP_DIR_PATH/$dir"
+  if [ -f "$TARGET/package.json" ]; then
+    echo "Installing dependencies in $dir ..."
+    cd "$TARGET"
+    npm install
+  else
+    echo "No package.json found in $dir — skipping install."
+  fi
+done
+
 echo "Completed script execution: $(basename "$0")"
