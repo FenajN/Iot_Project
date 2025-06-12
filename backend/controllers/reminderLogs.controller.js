@@ -5,6 +5,7 @@ const ReminderLogService = require("../services/reminderlog.service")
 
 exports.getAllLogs = async (req, res) => {
     try {
+        /*
          const userId = req.user.id;
         const page = parseInt(req.query.page) || 1;
         const limit = parseInt(req.query.limit) || 10;
@@ -50,7 +51,7 @@ exports.getAllLogs = async (req, res) => {
                 pages: Math.ceil(total / limit),
             },
         }, 'Logs loaded');
-        /*
+        */
         const userReminders = await Reminder.find({ user: req.user.id }).select('_id');
         if (!userReminders.length) {
             return success(res, [], 'No logs found');
@@ -62,7 +63,6 @@ exports.getAllLogs = async (req, res) => {
                 populate: { path: 'pet' }
             });
         return success(res, logs, 'Logs loaded');
-        */
     } catch (err) {
         console.error("Failed to load logs:", err.message);
         return fail(res, 500, err.message);
