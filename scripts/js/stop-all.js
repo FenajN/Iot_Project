@@ -14,14 +14,11 @@ const ssh = (cmd) =>
   `ssh -i "${INSTANCE_SSH_KEY_PATH}" ${INSTANCE_USER}@${INSTANCE_HOST} "${cmd}"`
 try {
   console.log("Stopping all remote services...")
-
   const killCommand = `
     pkill -f 'npm start' || true
     pkill -f 'npm start:public' || true
   `
-
   execSync(ssh(killCommand), { stdio: "inherit" })
-
   console.log("All services stopped.")
 } catch (err) {
   console.error("Failed to stop services:", err.message)

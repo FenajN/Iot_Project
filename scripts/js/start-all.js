@@ -11,19 +11,16 @@ const INSTANCE_SSH_KEY_PATH = path.resolve(__dirname, "../secrets/instance-ssh-k
 
 // exec
 const ssh = (cmd) =>
-  `ssh -i "${INSTANCE_SSH_KEY_PATH}" ${INSTANCE_USER}@${INSTANCE_HOST} sh -c "${cmd.replace(/"/g, '\\"')}"`
+  `ssh -i "${INSTANCE_SSH_KEY_PATH}" ${INSTANCE_USER}@${INSTANCE_HOST} "${cmd}"`
 try {
-  console.log("Stopping all remote services...")
-
+  console.log("Starting all services on remote instance...")
   const remoteCommand = [
-    `pkill -f apps/project-super-awesome-team-1/mqtt-broker || true`,
-    `pkill -f apps/project-super-awesome-team-1/backend || true`,
-    `pkill -f apps/project-super-awesome-team-1/frontend || true`
+    `cd ~/apps/project-super-awesome-team-1/mqtt-broker && unbuffer npm start > mqtt.log 2>&1 &`,
+    `cd ~/apps/project-super-awesome-team-1/backend && unbuffer npm start > backend.log 2>&1 &`,
+    `cd ~/apps/project-super-awesome-team-1/frontend && unbuffer npm start:public > frontend.log 2>&1 &`
   ].join(" && ")
-
   execSync(ssh(remoteCommand), { stdio: "inherit" })
-
-  console.log("All services stopped.")
+  console.log("All services started.")
 } catch (err) {
-  console.error("Failed to stop services:", err.message)
+  console.error("Failed to start services:", err.message)
 }
