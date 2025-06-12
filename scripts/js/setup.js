@@ -8,11 +8,9 @@ const GIT_SSH_URL = config.GIT_SSH_URL
 const INSTANCE_USER = config.INSTANCE_USER
 const INSTANCE_HOST = config.INSTANCE_HOST
 
-// dirs
+// paths
 const REMOTE_APPS_DIR = `/home/${INSTANCE_USER}/apps`
 const REMOTE_TEMP_DIR = `/home/${INSTANCE_USER}/temp`
-
-// paths
 const GIT_SSH_KEY_PATH = path.resolve(__dirname, "../secrets/git-ssh-key")
 const INSTANCE_SSH_KEY_PATH = path.resolve(__dirname, "../secrets/instance-ssh-key.pem")
 const BASH_FILE_PATH = path.resolve(__dirname, "../bash/setup.sh")
