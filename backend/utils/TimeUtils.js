@@ -1,4 +1,8 @@
 module.exports = class TimeUtils {
+    static fromUTCDateToLocalDate(utcDate) {
+        const localDate = new Date(utcDate.getTime() + (new Date().getTimezoneOffset() * -60000))
+        return localDate
+    }
     static fromHHMMToLocalDate(hhmm) {
         const [hours, minutes] = hhmm.split(':').map(Number)
         const now = new Date()

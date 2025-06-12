@@ -9,7 +9,7 @@ const ReminderSchema = new mongoose.Schema({
     isActive: { type: Boolean, default: true },
     syncWithGoogle: { type: Boolean, default: false },
     lastExecutedAt: { type: Date, default: null },
-    durationMin: { type: Number, default: 10 },
+    durationMin: { type: Number, default: 30 },
     googleCalendarEventId: { type: String },
 }, { timestamps: true })
 

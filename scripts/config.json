@@ -1,11 +1,5 @@
 {
-    "APP_DIR": "project-super-awesome-team-1",
-    "DEST_DIR": "apps",
-    "AWS_INSTANCE": {
-        "USER": "ubuntu",
-        "HOST": "63.176.175.37"
-    },
-    "GIT": {
-        "SSH_URL": "git@github.com:UnicornUniversity/project-super-awesome-team-1.git"
-    }
+    "GIT_SSH_URL": "git@github.com:UnicornUniversity/project-super-awesome-team-1.git",
+    "INSTANCE_USER": "ubuntu",
+    "INSTANCE_HOST": "63.176.175.37"
 }

@@ -5,19 +5,26 @@ const ReminderModel = require("../models/Reminder")
 const ReminderService = require("./reminder.service")
 const ReminderLogService = require("./reminderlog.service")
 const TimeUtils = require("../utils/TimeUtils")
+const PetService = require("./pet.service")
+const ReminderLogModel = require("../models/ReminderLog")
 
 module.exports = class DeviceService {
   static events = new EventsEmitter()
   static #deviceModel = DeviceModel
   static #reminderModel = ReminderModel
+  static #reminderLogModel = ReminderLogModel
   static #petModel = PetModel
   static #reminderService = ReminderService
   static #reminderLogService = ReminderLogService
+  static #petService = PetService
   static {
+    this.#petService.events.on("pet.created", this.#onPetChanged.bind(this))
+    this.#petService.events.on("pet.updated", this.#onPetChanged.bind(this))
     this.#reminderService.events.on("reminder.created", this.#onReminderChanged.bind(this))
     this.#reminderService.events.on("reminder.updated", this.#onReminderChanged.bind(this))
     this.#reminderService.events.on("reminder.deleted", this.#onReminderChanged.bind(this))
     this.#reminderLogService.events.on("reminder-log.created", this.#onReminderLogCreated.bind(this))
+    this.#reminderLogService.events.on("reminder-log.updated", this.#onReminderLogCreated.bind(this))
   }
   static async createDevice(createDeviceDto) {
     return await this.#deviceModel.create(createDeviceDto)
@@ -31,7 +38,9 @@ module.exports = class DeviceService {
     let schedule = []
     try {
       schedule = await this.createSchedule(deviceId)
-    } catch (err) {}
+    } catch (err) {
+      console.log(err)
+    }
     await this.#deviceModel.findByIdAndUpdate(deviceId, {
       gatewayId: gatewayId,
       schedule: schedule
@@ -58,9 +67,6 @@ module.exports = class DeviceService {
     return device
   }
   static async createSchedule(deviceId) {
-
-    // TODO : DONT SCHEDULE EXECUTED REMINDERS
-
     const device = await this.#deviceModel.findById(deviceId)
     if (!device) throw new Error("Device not found")
     if (!device.owner) throw new Error("Device has no owner assigned")
@@ -74,7 +80,7 @@ module.exports = class DeviceService {
       isActive: true,
     })
     const allEntries = []
-    const maxLookaheadDays = 30
+    const maxLookaheadDays = 30 // works well for this app
     for (let dayOffset = 0; dayOffset < maxLookaheadDays; dayOffset++) {
       const date = new Date(now)
       date.setDate(date.getDate() + dayOffset)
@@ -82,7 +88,7 @@ module.exports = class DeviceService {
       for (const reminder of allReminders) {
         const matchesDay =
           reminder.repeat === "daily" ||
-          (reminder.repeat === "weekly" && reminder.customDays.crincludes(dayOfWeek)) ||
+          (reminder.repeat === "weekly" && reminder.customDays.includes(dayOfWeek)) ||
           (reminder.repeat === "custom" && reminder.customDays.includes(dayOfWeek))
         if (!matchesDay) continue
         const startUTC = TimeUtils.fromLocalHHMMToUTCDate(reminder.time, date)
@@ -90,6 +96,16 @@ module.exports = class DeviceService {
         const isActive = nowUTC >= startUTC && nowUTC <= endUTC
         const isUpcoming = nowUTC < startUTC
         if (!isActive && !isUpcoming) continue
+
+        let existingLog = null
+        if (isActive) {
+          const minsAgo = new Date(startUTC.getTime() - reminder.durationMin * 60000)
+          existingLog = await this.#reminderLogModel.findOne({
+            reminder: reminder._id,
+            executedAt: { $gte: minsAgo, $lte: endUTC }
+          })
+        }
+        if (existingLog && existingLog.status !== "notified") continue
         allEntries.push({
           reminderId: reminder._id,
           executeAt: startUTC,
@@ -127,6 +143,15 @@ module.exports = class DeviceService {
     if (reminder) {
       try {
         await this.#refreshSchedule(reminder.user.toString(), reminder.pet.toString())
+      } catch (err) {
+        console.log(err)
+      }
+    }
+  }
+  static async #onPetChanged(pet) {
+    if (pet.device && pet.owner) {
+      try {
+        await this.#refreshSchedule(pet.owner.toString(), pet._id.toString())
       } catch (err) {
         console.log(err)
       }
