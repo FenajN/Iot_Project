@@ -5,6 +5,7 @@ const ReminderModel = require("../models/Reminder")
 const ReminderService = require("./reminder.service")
 const ReminderLogService = require("./reminderlog.service")
 const TimeUtils = require("../utils/TimeUtils")
+const PetService = require("./pet.service")
 
 module.exports = class DeviceService {
   static events = new EventsEmitter()
@@ -13,7 +14,10 @@ module.exports = class DeviceService {
   static #petModel = PetModel
   static #reminderService = ReminderService
   static #reminderLogService = ReminderLogService
+  static #petService = PetService
   static {
+    this.#petService.events.on("pet.created", this.#onPetChanged.bind(this))
+    this.#petService.events.on("pet.updated", this.#onPetChanged.bind(this))
     this.#reminderService.events.on("reminder.created", this.#onReminderChanged.bind(this))
     this.#reminderService.events.on("reminder.updated", this.#onReminderChanged.bind(this))
     this.#reminderService.events.on("reminder.deleted", this.#onReminderChanged.bind(this))
@@ -31,7 +35,9 @@ module.exports = class DeviceService {
     let schedule = []
     try {
       schedule = await this.createSchedule(deviceId)
-    } catch (err) {}
+    } catch (err) {
+      console.log(err)
+    }
     await this.#deviceModel.findByIdAndUpdate(deviceId, {
       gatewayId: gatewayId,
       schedule: schedule
@@ -127,6 +133,15 @@ module.exports = class DeviceService {
     if (reminder) {
       try {
         await this.#refreshSchedule(reminder.user.toString(), reminder.pet.toString())
+      } catch (err) {
+        console.log(err)
+      }
+    }
+  }
+  static async #onPetChanged(pet) {
+    if (pet.device && pet.owner) {
+      try {
+        await this.#refreshSchedule(pet.owner.toString(), pet._id.toString())
       } catch (err) {
         console.log(err)
       }

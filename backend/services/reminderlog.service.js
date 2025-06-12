@@ -15,10 +15,42 @@ module.exports = class ReminderLogService {
     static async createReminderLogByExecutedReminder(reminder, executedReminderLogDto) {
         // TODO : GATEWAY CAN SEND DUPLICATE
         const executedAtUTCDate = executedReminderLogDto.executedAt
-        const isReminderActiveNow = ReminderUtils.isReminderActiveNow()
+        const isReminderActiveNow = ReminderUtils.isReminderActiveNow(reminder)
         if (!isReminderActiveNow) throw new Error("Reminder is not active now")
-        const reminderLog = this.#reminderLogModel.findOne() // find if reminder log exists for this reminder 
-    }
+        const thirtyMinutesAgo = new Date(new Date(executedAtUTCDate).getTime() - 30 * 60 * 1000);
+        const existingLog = await this.#reminderLogModel.findOne({
+            reminderId: reminder._id,
+            createdAt: { $gte: thirtyMinutesAgo, $lte: executedAtUTCDate }
+        })
+        if (existingLog && existingLog.status !== "notified") throw new Error("Reminder log already exists for this reminder")
+        let reminderLog = null
+        if (!existingLog) {
+            try {
+                reminderLog = await this.#reminderLogModel.create({
+                    user: reminder.user,
+                    reminder: reminder._id,
+                    pet: reminder.pet,
+                    status: "completed",
+                    executedAt: TimeUtils.fromUTCDateToLocalDate(executedAtUTCDate)
+                })
+            } catch (err) {}
+        }
+        if (!reminderLog) {
+            try {
+                await this.#reminderLogModel.updateOne(
+                { _id: existingLog._id },
+                {
+                    $set: {
+                        status: "completed",
+                        executedAt: TimeUtils.fromUTCDateToLocalDate(executedAtUTCDate)
+                    }
+                }
+             )
+            reminderLog = await this.#reminderLogModel.findById(existingLog._id)
+            } catch (err) {}
+        }
+        return reminderLog
+     }
     static async createLogV1(userId, reminderId, status) {
         if (!reminderId || typeof reminderId !== "string" || !mongoose.Types.ObjectId.isValid(reminderId)) {
             throw new Error(`Invalid reminder ID: "${reminderId}"`);

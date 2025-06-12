@@ -3,6 +3,7 @@ const {success, created, fail} = require("../utils/response");
 const Reminder = require("../models/Reminder");
 const ReminderLog = require("../models/ReminderLog");
 const Device = require('../models/Device');
+const PetService = require("../services/pet.service")
 
 
 const createPet = async (req, res) => {
@@ -40,6 +41,8 @@ const createPet = async (req, res) => {
             device: deviceRef,
             portions
         });
+
+        PetService.events.emit("pet.created", pet)
 
         return created(res, pet, "Pet created successfully");
     } catch (err) {
@@ -104,6 +107,7 @@ const updatePet = async (req, res) => {
         }
 
         await pet.save();
+        etService.events.emit("pet.updated", pet)
         return success(res, pet, 'Pet updated successfully');
     } catch (err) {
         return fail(res, 500, err.message, 'Failed to update pet');
