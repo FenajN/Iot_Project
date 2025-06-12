@@ -1,5 +1,5 @@
 import React from "react";
-import "../styles/HomePage.css";
+import "../styles/Dashboard.css";
 import Layout from "../layouts/Layout";
 import ReminderLogsDashboard from "./Dashboard";
 
