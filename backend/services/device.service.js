@@ -105,7 +105,6 @@ module.exports = class DeviceService {
             executedAt: { $gte: minsAgo, $lte: endUTC }
           })
         }
-        console.log(existingLog)
         if (existingLog && existingLog.status !== "notified") continue
         allEntries.push({
           reminderId: reminder._id,
