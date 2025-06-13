@@ -238,73 +238,73 @@ const ReminderPage: React.FC = () => {
                     />
                 </div>
 
-
-                <Table
-                    rowKey="_id"
-                    dataSource={filteredReminders}
-                    pagination={{
-                        current: pagination.current,
-                        pageSize: pagination.pageSize,
-                        total: pagination.total,
-                        showSizeChanger: true,
-                        showQuickJumper: true,
-                    }}
-                    onChange={handleTableChange}
-                    columns={[
-                        {
-                            title: "Pet",
-                            dataIndex: "pet",
-                            render: (pet) => {
-                                if (!pet) return "-";
-                                return typeof pet === "object" ? pet.name : pet;
+                <div className="table-scroll-wrapper">
+                    <Table
+                        rowKey="_id"
+                        dataSource={filteredReminders}
+                        pagination={{
+                            current: pagination.current,
+                            pageSize: pagination.pageSize,
+                            total: pagination.total,
+                            showSizeChanger: true,
+                            showQuickJumper: true,
+                        }}
+                        onChange={handleTableChange}
+                        columns={[
+                            {
+                                title: "Pet",
+                                dataIndex: "pet",
+                                render: (pet) => {
+                                    if (!pet) return "-";
+                                    return typeof pet === "object" ? pet.name : pet;
+                                },
                             },
-                        },
-                        {
-                            title: "Time",
-                            dataIndex: "time",
-                            render: (time) => dayjs(time, "HH:mm").format("HH:mm"),
-                        },
-                        {
-                            title: "Repeat",
-                            dataIndex: "repeat",
-                            render: (val) => {
-                                switch (val) {
-                                    case "daily":
-                                        return "Daily";
-                                    case "weekly":
-                                        return "Weekly";
-                                    case "custom":
-                                        return "Options";
-                                    default:
-                                        return "Không";
-                                }
+                            {
+                                title: "Time",
+                                dataIndex: "time",
+                                render: (time) => dayjs(time, "HH:mm").format("HH:mm"),
                             },
-                        },
-                        {
-                            title: "Status",
-                            dataIndex: "isActive",
-                            render: (val) => (val ? "✔️" : "❌"),
-                        },
-                        {
-                            title: "Action",
-                            render: (_, record) => (
-                                <div style={{display: "flex", gap: 4}}>
-                                    <Button type="link" onClick={() => handleEditReminder(record)}>
-                                        Edit
-                                    </Button>
-                                    <Button
-                                        danger
-                                        type="link"
-                                        onClick={() => handleDeleteReminder(record)}
-                                    >
-                                        Delete
-                                    </Button>
-                                </div>
-                            ),
-                        },
-                    ]}
-                />
-
+                            {
+                                title: "Repeat",
+                                dataIndex: "repeat",
+                                render: (val) => {
+                                    switch (val) {
+                                        case "daily":
+                                            return "Daily";
+                                        case "weekly":
+                                            return "Weekly";
+                                        case "custom":
+                                            return "Options";
+                                        default:
+                                            return "Không";
+                                    }
+                                },
+                            },
+                            {
+                                title: "Status",
+                                dataIndex: "isActive",
+                                render: (val) => (val ? "✔️" : "❌"),
+                            },
+                            {
+                                title: "Action",
+                                render: (_, record) => (
+                                    <div style={{display: "flex", gap: 4}}>
+                                        <Button type="link" onClick={() => handleEditReminder(record)}>
+                                            Edit
+                                        </Button>
+                                        <Button
+                                            danger
+                                            type="link"
+                                            onClick={() => handleDeleteReminder(record)}
+                                        >
+                                            Delete
+                                        </Button>
+                                    </div>
+                                ),
+                            },
+                        ]}
+                    />
+                </div>
                 <Button
                     type="primary"
                     shape="circle"
