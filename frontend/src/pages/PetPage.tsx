@@ -189,7 +189,13 @@ const PetPage: React.FC = () => {
     const query = e.target.value.toLowerCase();
     setSearchQuery(query);
     setFilteredPets(
-      pets.filter((pet) => pet.name.toLowerCase().includes(query))
+        pets.filter((pet) => {
+          const deviceStr = pet.device ? String(pet.device).toLowerCase() : "";
+          return (
+              pet.name.toLowerCase().includes(query) ||
+              (pet.species && pet.species.toLowerCase().includes(query))
+          );
+        })
     );
   };
 
@@ -355,7 +361,7 @@ const PetPage: React.FC = () => {
       <Spin spinning={spinning} fullscreen />
       <div style={{ padding: 12 }}>
         <Input
-          placeholder="Search pet name"
+          placeholder="Search by name, species"
           value={searchQuery}
           onChange={handleSearchChange}
           style={{ width: 300, marginBottom: 16 }}
