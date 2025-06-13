@@ -192,16 +192,18 @@ export default function ReminderLogsDashboard() {
               onChange={(val) => setStatusFilter(val as string[])}
           />
         </div>
-        <Table
-            columns={columns}
-            dataSource={filteredLogs}
-            loading={loading}
-            rowKey="_id"
-            onRow={(record) => ({
-              onClick: () => setSelectedLog(record),
-            })}
-            className="cursor-pointer"
-        />
+        <div className="table-scroll-wrapper">
+          <Table
+              columns={columns}
+              dataSource={filteredLogs}
+              loading={loading}
+              rowKey="_id"
+              onRow={(record) => ({
+                onClick: () => setSelectedLog(record),
+              })}
+              className="cursor-pointer"
+          />
+        </div>
         <div style={{
           display: "flex",
           alignItems: "center",
