@@ -107,7 +107,7 @@ const updatePet = async (req, res) => {
         }
 
         await pet.save();
-        etService.events.emit("pet.updated", pet)
+        PetService.events.emit("pet.updated", pet)
         return success(res, pet, 'Pet updated successfully');
     } catch (err) {
         return fail(res, 500, err.message, 'Failed to update pet');
