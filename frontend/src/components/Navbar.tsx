@@ -52,7 +52,7 @@ const Navbar: React.FC = () => {
       <header className="navbar">
         <div className="navbar-left">
           <img src="/logo512.png" alt="Logo" className="logo" />
-          <h1 className="title">Reminder Pets</h1>
+          <h1 className="title">Feed Max</h1>
         </div>
         <div className="navbar-right">
           {user && (
